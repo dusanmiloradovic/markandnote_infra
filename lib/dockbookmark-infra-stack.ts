@@ -1,19 +1,42 @@
-import { Duration, Stack, StackProps } from 'aws-cdk-lib';
-import * as sns from 'aws-cdk-lib/aws-sns';
-import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
-import * as sqs from 'aws-cdk-lib/aws-sqs';
-import { Construct } from 'constructs';
+import { Stack, StackProps } from "aws-cdk-lib";
+
+import { Construct } from "constructs";
+import { aws_s3 as s3 } from "aws-cdk-lib";
+import { aws_lambda as lambda } from "aws-cdk-lib";
+import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
+import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 
 export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    const queue = new sqs.Queue(this, 'DockbookmarkInfraQueue', {
-      visibilityTimeout: Duration.seconds(300)
+    const bucket: IBucket = new s3.Bucket(this, "DocBookmark", {
+      enforceSSL: true,
     });
 
-    const topic = new sns.Topic(this, 'DockbookmarkInfraTopic');
+    const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
+      runtime: lambda.Runtime.NODEJS_16_X,
+      code: lambda.Code.fromAsset("resources"),
+      handler: "setBookmarkData.main",
+      environment: {
+        BUCKET: bucket.bucketName,
+      },
+    });
 
-    topic.addSubscription(new subs.SqsSubscription(queue));
+    bucket.grantReadWrite(setBookmarkDataF);
+
+    const setBookmarkDataIntegration = new HttpLambdaIntegration(
+      "setBookmarkDataF",
+      setBookmarkDataF
+    );
+
+    const httpApi = new HttpApi(this, "HttpApi");
+
+    httpApi.addRoutes({
+      path: "/set-bookmark-data",
+      methods: [HttpMethod.POST],
+      integration: setBookmarkDataIntegration,
+    });
   }
 }
