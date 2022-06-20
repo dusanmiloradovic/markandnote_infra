@@ -1,9 +1,9 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { Comment } from "./external-types";
-export async function main(
+const handler = async (
   event: APIGatewayProxyEventV2
-): Promise<APIGatewayProxyResultV2> {
+): Promise<APIGatewayProxyResultV2> => {
   console.log("event", event);
   const Bucket: string = process.env.BUCKET!;
   const body = event.body;
@@ -49,4 +49,6 @@ export async function main(
     body: JSON.stringify({ message: "Successful lambda invocation" }),
     statusCode: 200,
   };
-}
+};
+
+export { handler };
