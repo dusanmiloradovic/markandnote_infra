@@ -17,7 +17,7 @@ export class DockbookmarkInfraStack extends Stack {
       enforceSSL: true,
     });
 
-    const setBookmarkDataF = new NodejsFunction(this, "my-function", {
+    const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
