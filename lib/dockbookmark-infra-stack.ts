@@ -21,7 +21,7 @@ export class DockbookmarkInfraStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "main",
+      handler: "setBookmarkData.main",
       entry: path.join(__dirname, `../resources/setBookmarkData.ts`),
 
       environment: {
