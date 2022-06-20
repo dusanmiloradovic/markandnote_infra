@@ -1,4 +1,4 @@
-import { Stack, StackProps } from "aws-cdk-lib";
+import { Stack, StackProps, Duration } from "aws-cdk-lib";
 
 import { Construct } from "constructs";
 import { aws_s3 as s3 } from "aws-cdk-lib";
@@ -6,6 +6,8 @@ import { aws_lambda as lambda } from "aws-cdk-lib";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import * as path from "path";
 
 export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -15,15 +17,27 @@ export class DockbookmarkInfraStack extends Stack {
       enforceSSL: true,
     });
 
-    const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
+    const setBookmarkDataF = new NodejsFunction(this, "my-function", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      code: lambda.Code.fromAsset("resources"),
-      handler: "setBookmarkData.main",
+      handler: "main",
+      entry: path.join(__dirname, `/../resources/setBookmarkData.ts`),
+
       environment: {
         BUCKET: bucket.bucketName,
       },
     });
 
+    //    const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
+    //      runtime: lambda.Runtime.NODEJS_16_X,
+    //      code: lambda.Code.fromAsset("resources"),
+    //      handler: "setBookmarkData.main",
+    //      environment: {
+    //        BUCKET: bucket.bucketName,
+    //      },
+    //    });
+    //
     bucket.grantReadWrite(setBookmarkDataF);
 
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
