@@ -31,8 +31,8 @@ export class DockbookmarkInfraStack extends Stack {
 
       const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
         runtime: lambda.Runtime.NODEJS_16_X,
-        code: lambda.Code.fromAsset("resources/setBookmarkData.ts"),
-        handler: "main",
+        code: lambda.Code.fromAsset("resources"),
+        handler: "setBookmarkData/main",
         environment: {
           BUCKET: bucket.bucketName,
         },
