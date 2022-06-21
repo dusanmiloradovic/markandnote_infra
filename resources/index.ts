@@ -1,7 +1,7 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { Comment } from "./external-types";
-const handler = async (
+export const handler = async (
   event: APIGatewayProxyEventV2
 ): Promise<APIGatewayProxyResultV2> => {
   console.log("event", event);
@@ -50,5 +50,3 @@ const handler = async (
     statusCode: 200,
   };
 };
-
-export { handler };

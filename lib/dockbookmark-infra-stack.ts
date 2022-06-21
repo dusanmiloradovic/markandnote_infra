@@ -17,27 +17,30 @@ export class DockbookmarkInfraStack extends Stack {
       enforceSSL: true,
     });
 
-//    const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
-//      memorySize: 1024,
-//      timeout: Duration.seconds(5),
-//      runtime: lambda.Runtime.NODEJS_16_X,
-//      handler: "setBookmarkData.main",
-//      entry: path.join(__dirname, `../resources/setBookmarkData.ts`),
-//
-//      environment: {
-//        BUCKET: bucket.bucketName,
-//      },
-//    });
+    const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_14_X,
+      handler: "handler",
+      entry: path.join(__dirname, `/../resources/index.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        BUCKET: bucket.bucketName,
+      },
+    });
 
-      const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
-        runtime: lambda.Runtime.NODEJS_16_X,
-        code: lambda.Code.fromAsset("resources"),
-        handler: "handler.handler",
-        environment: {
-          BUCKET: bucket.bucketName,
-        },
-      });
-  
+    //      const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
+    //        runtime: lambda.Runtime.NODEJS_16_X,
+    //        code: lambda.Code.fromAsset("resources"),
+    //        handler: "handler.handler",
+    //        environment: {
+    //          BUCKET: bucket.bucketName,
+    //        },
+    //      });
+
     bucket.grantReadWrite(setBookmarkDataF);
 
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
