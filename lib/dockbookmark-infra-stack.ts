@@ -21,8 +21,8 @@ export class DockbookmarkInfraStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_14_X,
-      handler: "handler",
-      entry: path.join(__dirname, `/../resources/index.ts`),
+      handler: "setHandler",
+      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -31,15 +31,6 @@ export class DockbookmarkInfraStack extends Stack {
         BUCKET: bucket.bucketName,
       },
     });
-
-    //      const setBookmarkDataF = new lambda.Function(this, "SetBookmarkData", {
-    //        runtime: lambda.Runtime.NODEJS_16_X,
-    //        code: lambda.Code.fromAsset("resources"),
-    //        handler: "handler.handler",
-    //        environment: {
-    //          BUCKET: bucket.bucketName,
-    //        },
-    //      });
 
     bucket.grantReadWrite(setBookmarkDataF);
 
