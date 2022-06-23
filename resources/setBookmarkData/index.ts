@@ -1,8 +1,34 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
+import {
+  DynamoDBClient,
+  PutItemCommand,
+  UpdateItemCommand,
+  QueryCommand,
+} from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { Comment } from "./external-types";
 
 const s3 = new S3Client({ region: "us-east-1" });
+
+const marshallOptions = {
+  // Whether to automatically convert empty strings, blobs, and sets to `null`.
+  convertEmptyValues: false, // false, by default.
+  // Whether to remove undefined values while marshalling.
+  removeUndefinedValues: false, // false, by default.
+  // Whether to convert typeof object to map attribute.
+  convertClassInstanceToMap: false, // false, by default.
+};
+
+const unmarshallOptions = {
+  // Whether to return numbers as a string instead of converting them to native JavaScript numbers.
+  wrapNumbers: false, // false, by default.
+};
+
+const translateConfig = { marshallOptions, unmarshallOptions };
+const ddbClient = new DynamoDBClient({ region: "us-east-1" });
+// Create the DynamoDB document client.
+const ddbDocClient = DynamoDBDocumentClient.from(ddbClient, translateConfig);
 
 type AWSJsonResponse = {
   body: string;
@@ -76,8 +102,8 @@ export const setHandler = async (
       rez = await updateComment(c, Bucket, Key);
     }
     if (rez && rez!.statusCode == 500) {
-	console.log(`Error when invocating for ${c.uid},${rez.body}`);
-	return rez;
+      console.log(`Error when invocating for ${c.uid},${rez.body}`);
+      return rez;
     }
   }
 

@@ -3,6 +3,7 @@ import { Stack, StackProps, Duration } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { aws_s3 as s3 } from "aws-cdk-lib";
 import { aws_lambda as lambda } from "aws-cdk-lib";
+import { aws_dynamodb as dynamodb } from "aws-cdk-lib";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
@@ -17,6 +18,15 @@ export class DockbookmarkInfraStack extends Stack {
       enforceSSL: true,
     });
 
+    const ignoreUsersTable = new dynamodb.Table(this, "IgnoreUsers", {
+      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+    });
+
+    const ignoreCommentsTable = new dynamodb.Table(this, "IgnoreComments", {
+      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "url", type: dynamodb.AttributeType.STRING },
+    });
+
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -29,6 +39,8 @@ export class DockbookmarkInfraStack extends Stack {
       },
       environment: {
         BUCKET: bucket.bucketName,
+        IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
+        IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
       },
     });
 
