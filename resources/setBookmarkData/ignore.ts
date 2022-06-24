@@ -42,7 +42,7 @@ export const ignoreUser = async (
     new GetCommand({
       TableName: ignoreUsersTable,
       Key: {
-        primaryKey: user,
+        user,
       },
     })
   );
@@ -75,7 +75,7 @@ export const revertIgnoreUser = async (
     new GetCommand({
       TableName: ignoreUsersTable,
       Key: {
-        primaryKey: user,
+        user,
       },
     })
   );
@@ -95,3 +95,63 @@ export const revertIgnoreUser = async (
 };
 
 //TODO for ignored useres and ignored comments add the timestamp,so the user can sort (or better get the latest changes first)
+
+export const ignoreComment = async (
+  user: string,
+  url: string,
+  commentId: string
+): Promise<void> => {
+  const data: GetCommandOutput = await ddbDocClient.send(
+    new GetCommand({
+      TableName: ignoreCommentsTable,
+      Key: {
+        user,
+        url,
+      },
+    })
+  );
+  let ignoredComments: string[] = data.Item ? data.Item.ignoredComments : [];
+  if (ignoredComments.indexOf(commentId) != -1) {
+    return;
+  }
+  ignoredComments = [...ignoredComments, commentId];
+  await ddbDocClient.send(
+    new PutCommand({
+      TableName: ignoreCommentsTable,
+      Item: {
+        user,
+        url,
+        ignoredComments,
+      },
+    })
+  );
+};
+
+export const getIgnoredComments = async (
+  user: string,
+  url: string
+): Promise<string[]> => {
+  const data = await ddbDocClient.send(
+    new GetCommand({
+      TableName: ignoreCommentsTable,
+      Key: { user, url },
+    })
+  );
+  if (!data.Item) {
+    return [];
+  }
+  return data.Item.ignoredComments;
+};
+
+export const getIgnoredUsers = async (user: string): Promise<string[]> => {
+  const data = await ddbDocClient.send(
+    new GetCommand({
+      TableName: ignoreUsersTable,
+      Key: { user },
+    })
+  );
+  if (!data.Item) {
+    return [];
+  }
+  return data.Item.ignoredUsers;
+};

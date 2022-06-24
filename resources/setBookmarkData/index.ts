@@ -1,13 +1,9 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
-import {
-  DynamoDBClient,
-  PutItemCommand,
-  UpdateItemCommand,
-  QueryCommand,
-} from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { Comment } from "./external-types";
+import { ignoreComment, ignoreUser } from "./ignore";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
@@ -34,6 +30,17 @@ type AWSJsonResponse = {
   body: string;
   statusCode: number;
 };
+
+async function ignoreCommentUser(c: Comment) {
+  //user is temporary here, until I figure out how to do it from cognito
+  const user = "dummy@dummy.net";
+  await ignoreUser(user, c.user);
+}
+
+async function ignoreCommentForUser(c: Comment) {
+  const user = "dummy@dummy.net";
+  await ignoreComment(user, c.url, c.uid);
+}
 
 async function setPendingComment(
   c: Comment,
@@ -99,6 +106,17 @@ export const setHandler = async (
     }
     if (c.status == "pendingDeletion") {
       c.status = "deleted";
+      rez = await updateComment(c, Bucket, Key);
+    }
+    if (c.status == "pendingIgnore") {
+      c.status = "posted"; //may be visible for others
+      await ignoreCommentForUser(c);
+      rez = await updateComment(c, Bucket, Key);
+    }
+
+    if (c.status == "pendingFlagUser") {
+      c.status = "posted";
+      await ignoreCommentUser(c);
       rez = await updateComment(c, Bucket, Key);
     }
     if (rez && rez!.statusCode == 500) {
