@@ -35,12 +35,14 @@ export const getComments = async (
   user: string
 ): Promise<Comment[]> => {
   let ret: Comment[] = [];
+  console.log(`get-comments with url=${url}, Bucket=${Bucket}`);
   let listCommand = new ListObjectsV2Command({
     Bucket,
-    Prefix: url,//it has to be already urlencoded in the call
+    Prefix: url, //it has to be already urlencoded in the call
   });
   const s3Objects = await s3.send(listCommand);
   if (!s3Objects.Contents) {
+    console.error(`No objects returned for prefix ${url}`);
     return ret;
   }
   let keys: string[] = [];
@@ -59,5 +61,7 @@ export const getComments = async (
     let comment: Comment = JSON.parse(s3Object.Body);
     ret = [...ret, comment];
   }
+  console.log("got the ids");
+  console.log(ret);
   return getRelevantCommments(user, url, ret);
 };

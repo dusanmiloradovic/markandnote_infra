@@ -125,6 +125,6 @@ export const getHandler = async (
       statusCode: 500,
     };
   }
-  const comments = getComments(Bucket, user, url);
+  const comments = getComments(Bucket, url, user);
   return { body: JSON.stringify(comments), statusCode: 200 };
 };
