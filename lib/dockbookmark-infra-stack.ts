@@ -46,9 +46,33 @@ export class DockbookmarkInfraStack extends Stack {
 
     bucket.grantReadWrite(setBookmarkDataF);
 
+    const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_14_X,
+      handler: "getHandler",
+      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        BUCKET: bucket.bucketName,
+        IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
+        IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
+      },
+    });
+
+    bucket.grantRead(getBookmarkDataF);
+
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
       "setBookmarkDataF",
       setBookmarkDataF
+    );
+
+    const getBookmarkDataIntegration = new HttpLambdaIntegration(
+      "getBookmarkDataF",
+      getBookmarkDataF
     );
 
     const httpApi = new HttpApi(this, "HttpApi");
@@ -57,6 +81,12 @@ export class DockbookmarkInfraStack extends Stack {
       path: "/set-bookmark-data",
       methods: [HttpMethod.POST],
       integration: setBookmarkDataIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/get-bookmark-data",
+      methods: [HttpMethod.GET],
+      integration: getBookmarkDataIntegration,
     });
   }
 }

@@ -1,14 +1,8 @@
-import {
-  DynamoDBClient,
-  PutItemCommand,
-  UpdateItemCommand,
-  QueryCommand,
-} from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
   GetCommand,
   GetCommandOutput,
-  PutCommandInput,
   PutCommand,
 } from "@aws-sdk/lib-dynamodb";
 
