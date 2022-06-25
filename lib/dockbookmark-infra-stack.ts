@@ -45,6 +45,8 @@ export class DockbookmarkInfraStack extends Stack {
     });
 
     bucket.grantReadWrite(setBookmarkDataF);
+    ignoreCommentsTable.grantReadWriteData(setBookmarkDataF);
+    ignoreUsersTable.grantReadWriteData(setBookmarkDataF);
 
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
       memorySize: 1024,
@@ -64,6 +66,8 @@ export class DockbookmarkInfraStack extends Stack {
     });
 
     bucket.grantRead(getBookmarkDataF);
+    ignoreCommentsTable.grantReadData(getBookmarkDataF);
+    ignoreUsersTable.grantReadData(getBookmarkDataF);
 
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
       "setBookmarkDataF",
