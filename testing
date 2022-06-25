@@ -1,0 +1,25 @@
+POST http://192.168.0.100:3000/set-bookmark-data
+Content-Type: application-json
+[
+{
+"url":"https://maximoplus.com/index.html",
+"highlightedRange":{"start":"5","end":"24"},
+"user":"dusan",
+"uid":"12345"
+"status":"pendingPost"
+}
+]
+
+#######
+
+POST https://9hhdtcdd15.execute-api.us-east-1.amazonaws.com/set-bookmark-data
+Content-Type: application-json
+[
+{
+"url":"https://maximoplus.com/index.html",
+"highlightedRange":{"start":"5","end":"24"},
+"user":"dusan",
+"uid":"12345"
+"status":"pendingPost"
+}
+]
