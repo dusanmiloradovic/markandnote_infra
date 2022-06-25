@@ -37,7 +37,7 @@ export const getComments = async (
   let ret: Comment[] = [];
   let listCommand = new ListObjectsV2Command({
     Bucket,
-    Prefix: encodeURIComponent(url),
+    Prefix: url,//it has to be already urlencoded in the call
   });
   const s3Objects = await s3.send(listCommand);
   if (!s3Objects.Contents) {
