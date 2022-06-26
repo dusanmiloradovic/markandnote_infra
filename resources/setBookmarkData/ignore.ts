@@ -8,6 +8,7 @@ import {
 
 const ignoreUsersTable = process.env.IGNORE_USERS_TABLE;
 const ignoreCommentsTable = process.env.IGNORE_COMMENTS_TABLE;
+const ignoredWebsites = process.env.IGNORED_WEBSITES;
 
 const marshallOptions = {
   // Whether to automatically convert empty strings, blobs, and sets to `null`.
@@ -56,6 +57,39 @@ export const ignoreUser = async (
       Item: {
         user,
         ignoredUsers,
+      },
+    })
+  );
+};
+
+export const ignoreWebsite = async (
+  user: string,
+  website: string
+): Promise<void> => {
+  const data: GetCommandOutput = await ddbDocClient.send(
+    new GetCommand({
+      TableName: ignoredWebsites,
+      Key: {
+        user,
+      },
+    })
+  );
+  let ignored: string[] = [];
+  if (!data.Item) {
+    ignored.push(website);
+  } else {
+    ignored = data.Item.ignored;
+    if (ignored.indexOf(website) == -1) {
+      ignored = [...ignored, website];
+    }
+  }
+
+  await ddbDocClient.send(
+    new PutCommand({
+      TableName: ignoredWebsites,
+      Item: {
+        user,
+        ignored,
       },
     })
   );
@@ -148,4 +182,21 @@ export const getIgnoredUsers = async (user: string): Promise<string[]> => {
     return [];
   }
   return data.Item.ignoredUsers;
+};
+
+export const isWebsiteIgnored = async (
+  user: string,
+  website: string
+): Promise<boolean> => {
+  const data = await ddbDocClient.send(
+    new GetCommand({
+      TableName: ignoredWebsites,
+      Key: { user },
+    })
+  );
+  if (!data.Item) {
+    return false;
+  }
+  const ignored: string[] = data.Item.ignored;
+  return ignored.indexOf(website) != -1;
 };

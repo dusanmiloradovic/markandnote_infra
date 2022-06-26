@@ -5,7 +5,12 @@ import {
   APIGatewayProxyResultV2,
 } from "aws-lambda";
 import { Comment } from "./external-types";
-import { ignoreComment, ignoreUser } from "./ignore";
+import {
+  ignoreComment,
+  ignoreUser,
+  isWebsiteIgnored,
+  ignoreWebsite,
+} from "./ignore";
 import { AWSJsonResponse } from "./types";
 import { getComments } from "./comments";
 
@@ -125,6 +130,40 @@ export const getHandler = async (
       statusCode: 500,
     };
   }
-  const comments =await  getComments(Bucket, url, user);
+  const comments = await getComments(Bucket, url, user);
   return { body: JSON.stringify(comments), statusCode: 200 };
+};
+
+export const handleIsWebsiteIgnored = async (
+  event: APIGatewayProxyEventV2
+): Promise<APIGatewayProxyResultV2> => {
+  const user = "dummy@dummy.net";
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  const res = await isWebsiteIgnored(user, url);
+  return { body: JSON.stringify(res), statusCode: 200 };
+};
+
+export const handleIgnoreWebsite = async (
+  event: APIGatewayProxyEventV2
+): Promise<APIGatewayProxyResultV2> => {
+  const user = "dummy@dummy.net";
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  await ignoreWebsite(user, url);
+  return { body: JSON.stringify("ok"), statusCode: 200 };
 };

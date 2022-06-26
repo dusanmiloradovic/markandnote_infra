@@ -27,6 +27,10 @@ export class DockbookmarkInfraStack extends Stack {
       sortKey: { name: "url", type: dynamodb.AttributeType.STRING },
     });
 
+    const ignoredWebsites = new dynamodb.Table(this, "IgnoredWebsites", {
+      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+    });
+
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -69,6 +73,39 @@ export class DockbookmarkInfraStack extends Stack {
     ignoreCommentsTable.grantReadData(getBookmarkDataF);
     ignoreUsersTable.grantReadData(getBookmarkDataF);
 
+    const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_14_X,
+      handler: "handleIgnoreWebsite",
+      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        IGNORED_WEBSITES: ignoredWebsites.tableName,
+      },
+    });
+    ignoredWebsites.grantReadWriteData(ignoreWebsiteF);
+
+    const isWebsiteIgnoredF = new NodejsFunction(this, "IgnoreWebsite", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_14_X,
+      handler: "handleIsWebsiteIgnored",
+      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        IGNORED_WEBSITES: ignoredWebsites.tableName,
+      },
+    });
+
+    ignoredWebsites.grantReadData(isWebsiteIgnoredF);
+
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
       "setBookmarkDataF",
       setBookmarkDataF
@@ -77,6 +114,15 @@ export class DockbookmarkInfraStack extends Stack {
     const getBookmarkDataIntegration = new HttpLambdaIntegration(
       "getBookmarkDataF",
       getBookmarkDataF
+    );
+
+    const ignoreWebsiteIntegration = new HttpLambdaIntegration(
+      "ignoreWebsiteF",
+      ignoreWebsiteF
+    );
+    const isWebsiteIgnoredIntegration = new HttpLambdaIntegration(
+      "isWebsiteIgnoredF",
+      isWebsiteIgnoredF
     );
 
     const httpApi = new HttpApi(this, "HttpApi");
@@ -91,6 +137,18 @@ export class DockbookmarkInfraStack extends Stack {
       path: "/get-bookmark-data",
       methods: [HttpMethod.GET],
       integration: getBookmarkDataIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/is-website-ignored",
+      methods: [HttpMethod.GET],
+      integration: isWebsiteIgnoredIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/ignore-website",
+      methods: [HttpMethod.POST],
+      integration: ignoreWebsiteIntegration,
     });
   }
 }
