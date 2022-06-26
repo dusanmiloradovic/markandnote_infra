@@ -89,7 +89,7 @@ export class DockbookmarkInfraStack extends Stack {
     });
     ignoredWebsites.grantReadWriteData(ignoreWebsiteF);
 
-    const isWebsiteIgnoredF = new NodejsFunction(this, "IgnoreWebsite", {
+    const isWebsiteIgnoredF = new NodejsFunction(this, "IsWbsiteIgnored", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_14_X,
