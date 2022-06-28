@@ -121,9 +121,15 @@ export const getHandler = async (
   event: APIGatewayProxyEventV2,
   context: Context
 ): Promise<APIGatewayProxyResultV2> => {
-  console.log(
-    `Got the cognito identity id ${context.identity!.cognitoIdentityId}`
-  );
+  if (context.identity) {
+    console.log(
+      `Got the cognito identity id ${context.identity!.cognitoIdentityId}`
+    );
+  } else {
+    console.log("No context identity");
+    console.log(`Event: ${JSON.stringify(event, null, 2)}`);
+    console.log(`Context: ${JSON.stringify(context, null, 2)}`);
+  }
   const Bucket: string = process.env.BUCKET!;
   const user = "dummy@dummy.net";
   const qryParams: APIGatewayProxyEventQueryStringParameters =
