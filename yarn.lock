@@ -15,10 +15,15 @@
   resolved "https://registry.yarnpkg.com/@aws-cdk/aws-apigatewayv2-alpha/-/aws-apigatewayv2-alpha-2.28.1-alpha.0.tgz#8a6b8d4ff9195ffda26b696e5b3c079feeb68a3b"
   integrity sha512-jLnw/NqvqE8MN/XAddWWYvSEbZBzHpfE3EiwcwXXHTcbptDgu1LRzJ6fZinClrzM7hXnv3Fr7286f9/isKuDdw==
 
-"@aws-cdk/aws-apigatewayv2-integrations-alpha@^2.28.1-alpha.0":
-  version "2.28.1-alpha.0"
-  resolved "https://registry.yarnpkg.com/@aws-cdk/aws-apigatewayv2-integrations-alpha/-/aws-apigatewayv2-integrations-alpha-2.28.1-alpha.0.tgz#02b0a6ec939890cf99880a9e26738e48c0417003"
-  integrity sha512-iwB7KkvtMORyYpmOsuyL/aU/wRAOuyJAbKlEHvxs/f7/UlL/XLIvOoeOC2m3KJUZUQQbxh/HsbKCx4/uL9f3lA==
+"@aws-cdk/aws-apigatewayv2-authorizers-alpha@^2.29.1-alpha.0":
+  version "2.29.1-alpha.0"
+  resolved "https://registry.yarnpkg.com/@aws-cdk/aws-apigatewayv2-authorizers-alpha/-/aws-apigatewayv2-authorizers-alpha-2.29.1-alpha.0.tgz#25f22ce5a9b42c87d87fca19a198f2e96e3c020b"
+  integrity sha512-9c9HZl0kj7l97QtMAndixPQ+gXNdGW4P0aTXop3PJx2VmmqTW2jrzpkRIxP/DYFSyE2Ui1DOPRPyjFTrDA47oQ==
+
+"@aws-cdk/aws-apigatewayv2-integrations-alpha@^2.29.1-alpha.0":
+  version "2.29.1-alpha.0"
+  resolved "https://registry.yarnpkg.com/@aws-cdk/aws-apigatewayv2-integrations-alpha/-/aws-apigatewayv2-integrations-alpha-2.29.1-alpha.0.tgz#6ea3ef3b19ef8fe0905a9e7092f6979527de733a"
+  integrity sha512-8R8rx1fgqvYR9pikBtdWyHk/JXoLVqRZYAjqsP4vb5ebk+90n9SABxWjMf6tgEHszbPmwIkW10LQTIV+QHQCsw==
 
 "@aws-crypto/crc32@2.0.0":
   version "2.0.0"

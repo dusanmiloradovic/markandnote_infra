@@ -8,11 +8,34 @@ import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
+import { aws_cognito as cognito } from "aws-cdk-lib";
+import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
 import * as path from "path";
 
 export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
+
+    const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
+      this,
+      "my-dockbook-appclient id",
+      "docboo5304b553_app_client"
+    );
+
+    const userPool = cognito.UserPool.fromUserPoolId(
+      this,
+      "my-docbook-userpool",
+      "docbookmarksplugin5304b553_userpool_5304b553-dev"
+    );
+
+    const authorizer = new HttpUserPoolAuthorizer(
+      "user-pool-authorizer",
+      userPool,
+      {
+        userPoolClients: [userPoolClient],
+        identitySource: ["$request.header.Authorization"],
+      }
+    );
 
     const bucket: IBucket = new s3.Bucket(this, "DocBookmark", {
       enforceSSL: true,
@@ -131,24 +154,28 @@ export class DockbookmarkInfraStack extends Stack {
       path: "/set-bookmark-data",
       methods: [HttpMethod.POST],
       integration: setBookmarkDataIntegration,
+      authorizer,
     });
 
     httpApi.addRoutes({
       path: "/get-bookmark-data",
       methods: [HttpMethod.GET],
       integration: getBookmarkDataIntegration,
+      authorizer,
     });
 
     httpApi.addRoutes({
       path: "/is-website-ignored",
       methods: [HttpMethod.GET],
       integration: isWebsiteIgnoredIntegration,
+      authorizer,
     });
 
     httpApi.addRoutes({
       path: "/ignore-website",
       methods: [HttpMethod.POST],
       integration: ignoreWebsiteIntegration,
+      authorizer,
     });
   }
 }
