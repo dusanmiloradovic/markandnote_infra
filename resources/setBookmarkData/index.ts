@@ -3,6 +3,7 @@ import {
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyEventV2,
   APIGatewayProxyResultV2,
+  Context,
 } from "aws-lambda";
 import { Comment } from "./external-types";
 import {
@@ -117,8 +118,12 @@ export const setHandler = async (
 };
 
 export const getHandler = async (
-  event: APIGatewayProxyEventV2
+  event: APIGatewayProxyEventV2,
+  context: Context
 ): Promise<APIGatewayProxyResultV2> => {
+  console.log(
+    `Got the cognito identity id ${context.identity!.cognitoIdentityId}`
+  );
   const Bucket: string = process.env.BUCKET!;
   const user = "dummy@dummy.net";
   const qryParams: APIGatewayProxyEventQueryStringParameters =
