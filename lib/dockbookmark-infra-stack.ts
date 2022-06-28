@@ -32,7 +32,7 @@ export class DockbookmarkInfraStack extends Stack {
       "user-pool-authorizer",
       userPool,
       {
-        userPoolClients: [userPoolClient],
+        //        userPoolClients: [userPoolClient],
         identitySource: ["$request.header.Authorization"],
       }
     );
