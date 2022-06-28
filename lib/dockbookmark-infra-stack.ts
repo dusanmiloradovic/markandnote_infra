@@ -19,13 +19,13 @@ export class DockbookmarkInfraStack extends Stack {
     const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
       this,
       "my-dockbook-appclient id",
-      "docboo5304b553_app_client"
+      "6du6995d4kbn53gfqq4qfhd9f7"
     );
 
     const userPool = cognito.UserPool.fromUserPoolId(
       this,
       "my-docbook-userpool",
-      "docbookmarksplugin5304b553_userpool_5304b553-dev"
+      "us-east-1_6XzqjeVZE"
     );
 
     const authorizer = new HttpUserPoolAuthorizer(
