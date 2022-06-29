@@ -55,6 +55,9 @@ async function getUserDetails(accessToken: string): Promise<UserDetails> {
     if (ua.Name == "phone_number") {
       phonenumber = ua.Value ?? "";
     }
+    if (!displayname) {
+      displayname = email;
+    }
   }
   return { userid, email, displayname, phonenumber };
 }
