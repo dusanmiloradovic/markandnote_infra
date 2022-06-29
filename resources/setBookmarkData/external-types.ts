@@ -19,6 +19,7 @@ export interface Comment {
   uid: string;
   url: string;
   user: string;
+  displayname: string;
   comment: string;
   commentDate: Date;
   flagged: boolean;
