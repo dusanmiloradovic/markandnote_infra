@@ -10,3 +10,4 @@ cdk.out
 *.*~
 /test-cdk.yml
 /test-infra.yml
+cdk-outputs.json

@@ -10,6 +10,7 @@ import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-al
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { aws_cognito as cognito } from "aws-cdk-lib";
 import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
+import { RemovalPolicy, CfnOutput } from "aws-cdk-lib";
 import * as path from "path";
 
 export class DockbookmarkInfraStack extends Stack {
@@ -21,6 +22,84 @@ export class DockbookmarkInfraStack extends Stack {
     //      "my-dockbook-appclient id",
     //      "6du6995d4kbn53gfqq4qfhd9f7"
     //    );
+
+    const integratedUserPool = new cognito.UserPool(this, "userpool", {
+      userPoolName: "tagig-userpool",
+      selfSignUpEnabled: true,
+      signInAliases: {
+        email: true,
+      },
+      autoVerify: {
+        email: true,
+      },
+      standardAttributes: {
+        fullname: {
+          required: true,
+          mutable: true,
+        },
+      },
+      passwordPolicy: {
+        minLength: 6,
+        requireLowercase: true,
+        requireDigits: true,
+        requireUppercase: false,
+        requireSymbols: false,
+      },
+      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    //TODO check how to configure SES for email sending https://bobbyhadz.com/blog/aws-cdk-cognito-user-pool-example
+
+    const standardCognitoAttributes = {
+      givenName: true,
+      familyName: true,
+      email: true,
+      emailVerified: true,
+      address: true,
+      birthdate: true,
+      gender: true,
+      locale: true,
+      middleName: true,
+      fullname: true,
+      nickname: true,
+      phoneNumber: true,
+      phoneNumberVerified: true,
+      profilePicture: true,
+      preferredUsername: true,
+      profilePage: true,
+      timezone: true,
+      lastUpdateTime: true,
+      website: true,
+    };
+
+    const clientReadAttributes = new cognito.ClientAttributes().withStandardAttributes(
+      standardCognitoAttributes
+    );
+    const clientWriteAttributes = new cognito.ClientAttributes().withStandardAttributes(
+      {
+        ...standardCognitoAttributes,
+        emailVerified: false,
+        phoneNumberVerified: false,
+      }
+    );
+
+    const userPoolClient = new cognito.UserPoolClient(
+      this,
+      "tagit-userpool-client",
+      {
+        userPool: integratedUserPool,
+        authFlows: {
+          adminUserPassword: true,
+          custom: true,
+          userSrp: true,
+        },
+        supportedIdentityProviders: [
+          cognito.UserPoolClientIdentityProvider.COGNITO,
+        ],
+        readAttributes: clientReadAttributes,
+        writeAttributes: clientWriteAttributes,
+      }
+    );
 
     const userPool = cognito.UserPool.fromUserPoolId(
       this,
@@ -176,6 +255,13 @@ export class DockbookmarkInfraStack extends Stack {
       methods: [HttpMethod.POST],
       integration: ignoreWebsiteIntegration,
       authorizer,
+    });
+
+    new CfnOutput(this, "userPoolId", {
+      value: integratedUserPool.userPoolId,
+    });
+    new CfnOutput(this, "userPoolClientId", {
+      value: userPoolClient.userPoolClientId,
     });
   }
 }
