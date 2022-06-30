@@ -16,11 +16,11 @@ export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
-      this,
-      "my-dockbook-appclient id",
-      "6du6995d4kbn53gfqq4qfhd9f7"
-    );
+    //    const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
+    //      this,
+    //      "my-dockbook-appclient id",
+    //      "6du6995d4kbn53gfqq4qfhd9f7"
+    //    );
 
     const userPool = cognito.UserPool.fromUserPoolId(
       this,

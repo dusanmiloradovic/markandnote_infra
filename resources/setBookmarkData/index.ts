@@ -3,7 +3,6 @@ import {
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyResultV2,
   APIGatewayProxyEventV2WithJWTAuthorizer,
-  Context,
 } from "aws-lambda";
 import { Comment } from "./external-types";
 import {
@@ -15,10 +14,8 @@ import {
 import { AWSJsonResponse } from "./types";
 import { getComments } from "./comments";
 import {
-  CognitoIdentityProvider,
   CognitoIdentityProviderClient,
   GetUserCommand,
-  GetUserCommandOutput,
   AttributeType,
 } from "@aws-sdk/client-cognito-identity-provider";
 
@@ -72,17 +69,15 @@ async function ignoreCommentForUser(user: string, c: Comment) {
 }
 
 async function setPendingComment(
-  user: string,
   c: Comment,
   Bucket: string,
   Key: string
 ): Promise<AWSJsonResponse> {
   c.status = "posted";
-  return await updateComment(user, c, Bucket, Key);
+  return await updateComment(c, Bucket, Key);
 }
 
 async function updateComment(
-  user: string,
   c: Comment,
   Bucket: string,
   Key: string
@@ -109,7 +104,8 @@ export const setHandler = async (
   const body = event.body;
   const comment: Comment[] = JSON.parse(body!);
   const user = getUserFromApiEvent(event);
-  if (comment.length == 0) {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (comment.length == 0 || !userDetails) {
     return {
       body: JSON.stringify({ message: "Empty input" }),
       statusCode: 500,
@@ -129,26 +125,39 @@ export const setHandler = async (
 
     let rez: AWSJsonResponse | null = null;
     if (c.status == "pendingPost") {
-      rez = await setPendingComment(user, c, Bucket, Key);
+      //for new post we have to get the info from the current user
+      c.user = user;
+      c.displayname = userDetails!.displayname;
+      Key =
+        encodeURIComponent(c.url) +
+        "/" +
+        c.highligthedRange.start +
+        "_" +
+        c.highligthedRange.end +
+        "/" +
+        c.user +
+        "/" +
+        c.uid;
+      rez = await setPendingComment(c, Bucket, Key);
     }
     if (c.status == "pendingUpdate") {
       c.status = "posted";
-      rez = await updateComment(user, c, Bucket, Key);
+      rez = await updateComment(c, Bucket, Key);
     }
     if (c.status == "pendingDeletion") {
       c.status = "deleted";
-      rez = await updateComment(user, c, Bucket, Key);
+      rez = await updateComment(c, Bucket, Key);
     }
     if (c.status == "pendingIgnore") {
       c.status = "posted"; //may be visible for others
       await ignoreCommentForUser(user, c);
-      rez = await updateComment(user, c, Bucket, Key);
+      rez = await updateComment(c, Bucket, Key);
     }
 
     if (c.status == "pendingFlagUser") {
       c.status = "posted";
       await ignoreCommentUser(user, c);
-      rez = await updateComment(user, c, Bucket, Key);
+      rez = await updateComment(c, Bucket, Key);
     }
     if (rez && rez!.statusCode == 500) {
       console.log(`Error when invocating for ${c.uid},${rez.body}`);
@@ -162,33 +171,25 @@ export const setHandler = async (
   };
 };
 
-export const getHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer,
-  context: Context
-): Promise<APIGatewayProxyResultV2> => {
+async function getUserDetailsFromApiEvent(
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<UserDetails | null> {
   const user = getUserFromApiEvent(event);
   let token: string = event.headers.authorization!;
   if (!token) {
-    return {
-      body: JSON.stringify({ message: "missingToken", statusCode: 401 }),
-    };
+    return null;
   }
-  token = token.replace("Bearer ", "");
-  const userDetails = await getUserDetails(token);
-  if (context.identity) {
-    console.log(
-      `Got the cognito identity id ${context.identity!.cognitoIdentityId}`
-    );
-  } else {
-    console.log("No context identity");
-    console.log("Username:");
-    console.log(user);
-    //console.log(`Event: ${JSON.stringify(event, null, 2)}`);
-    //    console.log(`Context: ${JSON.stringify(context, null, 2)}`);
-  }
+  let userDetails = await getUserDetails(token);
+  userDetails.userid = user;
+  return userDetails;
+}
+
+export const getHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
   const Bucket: string = process.env.BUCKET!;
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
@@ -204,8 +205,7 @@ export const handleIsWebsiteIgnored = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
@@ -221,8 +221,7 @@ export const handleIgnoreWebsite = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
