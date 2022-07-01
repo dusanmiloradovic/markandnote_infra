@@ -12,6 +12,19 @@ import { aws_cognito as cognito } from "aws-cdk-lib";
 import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
 import { RemovalPolicy, CfnOutput } from "aws-cdk-lib";
 import * as path from "path";
+import {
+  UserPoolClientIdentityProvider,
+  UserPoolIdentityProvider,
+} from "aws-cdk-lib/aws-cognito";
+
+const GOOGLE_CLIENT_ID =
+  "REMOVED.apps.googleusercontent.com";
+const GOOGLE_CLIENT_SECRET = "GOCSPX-***REMOVED***";
+//const REDIRECT_URL =
+//  "chrome-extension://glnnejaceblefjkiegedcfeikgggjkcl/popup.html";
+const REDIRECT_URL = "https://maximoplus.com"; //see what happens
+
+//TODO add to secrets manager
 
 export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -23,8 +36,7 @@ export class DockbookmarkInfraStack extends Stack {
     //      "6du6995d4kbn53gfqq4qfhd9f7"
     //    );
 
-    const integratedUserPool = new cognito.UserPool(this, "userpool", {
-      userPoolName: "tagig-userpool",
+    const integratedUserPool = new cognito.UserPool(this, "tagit-userpool", {
       selfSignUpEnabled: true,
       signInAliases: {
         email: true,
@@ -50,6 +62,21 @@ export class DockbookmarkInfraStack extends Stack {
     });
     //TODO check how to configure SES for email sending https://bobbyhadz.com/blog/aws-cdk-cognito-user-pool-example
 
+    const googleIdentityProvider = new cognito.UserPoolIdentityProviderGoogle(
+      this,
+      "google",
+      {
+        userPool: integratedUserPool,
+        clientSecret: GOOGLE_CLIENT_SECRET,
+        clientId: GOOGLE_CLIENT_ID,
+        scopes: ["email", "openid", "phone"],
+        attributeMapping: {
+          email: cognito.ProviderAttribute.GOOGLE_EMAIL,
+          fullname: cognito.ProviderAttribute.GOOGLE_NAME,
+          phoneNumber: cognito.ProviderAttribute.GOOGLE_PHONE_NUMBERS,
+        },
+      }
+    );
     const standardCognitoAttributes = {
       givenName: true,
       familyName: true,
@@ -95,7 +122,11 @@ export class DockbookmarkInfraStack extends Stack {
         },
         supportedIdentityProviders: [
           cognito.UserPoolClientIdentityProvider.COGNITO,
+          UserPoolClientIdentityProvider.GOOGLE,
         ],
+        oAuth: {
+          callbackUrls: [REDIRECT_URL],
+        },
         readAttributes: clientReadAttributes,
         writeAttributes: clientWriteAttributes,
       }
