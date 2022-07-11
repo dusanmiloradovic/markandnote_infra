@@ -26,6 +26,7 @@ type UserDetails = {
   email: string;
   displayname: string;
   phonenumber: string;
+  sub: string;
 };
 
 async function getUserDetails(accessToken: string): Promise<UserDetails> {
@@ -33,10 +34,13 @@ async function getUserDetails(accessToken: string): Promise<UserDetails> {
   const getUserCommand = new GetUserCommand({ AccessToken: accessToken });
   const userOutput = await cognito.send(getUserCommand);
   const userAttributes: AttributeType[] = userOutput.UserAttributes!;
+
   let userid = userOutput.Username ?? "",
     email = "",
     displayname = "",
-    phonenumber = "";
+    phonenumber = "",
+    sub = "";
+
   console.log(`Cognito username=${userid}`);
   for (let ua of userAttributes) {
     console.log(`UA: ${ua.Name} = ${ua.Value}`);
@@ -52,11 +56,14 @@ async function getUserDetails(accessToken: string): Promise<UserDetails> {
     if (ua.Name == "phone_number") {
       phonenumber = ua.Value ?? "";
     }
+    if (ua.Name == "sub") {
+      sub = ua.Value ?? "";
+    }
     if (!displayname) {
       displayname = email;
     }
   }
-  return { userid, email, displayname, phonenumber };
+  return { userid, email, displayname, phonenumber, sub };
 }
 
 async function ignoreCommentUser(user: string, c: Comment) {
