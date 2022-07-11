@@ -96,6 +96,12 @@ async function updateComment(
   }
 }
 
+export const WRONG_USER_RESPONSE = {
+  body: JSON.stringify({
+    message: "You can't update or delete the messages of other users",
+  }),
+  statusCode: 500,
+};
 export const setHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
@@ -142,9 +148,15 @@ export const setHandler = async (
     }
     if (c.status == "pendingUpdate") {
       c.status = "posted";
+      if (user != c.user) {
+        return WRONG_USER_RESPONSE;
+      }
       rez = await updateComment(c, Bucket, Key);
     }
     if (c.status == "pendingDeletion") {
+      if (user != c.user) {
+        return WRONG_USER_RESPONSE;
+      }
       c.status = "deleted";
       rez = await updateComment(c, Bucket, Key);
     }
