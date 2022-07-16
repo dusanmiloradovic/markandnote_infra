@@ -36,106 +36,107 @@ export class DockbookmarkInfraStack extends Stack {
     //      "6du6995d4kbn53gfqq4qfhd9f7"
     //    );
 
-    const integratedUserPool = new cognito.UserPool(this, "tagit-userpool", {
-      selfSignUpEnabled: true,
-      signInAliases: {
-        email: true,
-      },
-      autoVerify: {
-        email: true,
-      },
-      standardAttributes: {
-        fullname: {
-          required: true,
-          mutable: true,
-        },
-      },
-      passwordPolicy: {
-        minLength: 6,
-        requireLowercase: true,
-        requireDigits: true,
-        requireUppercase: false,
-        requireSymbols: false,
-      },
-      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
-      removalPolicy: RemovalPolicy.RETAIN,
-    });
-    //TODO check how to configure SES for email sending https://bobbyhadz.com/blog/aws-cdk-cognito-user-pool-example
-
-    const googleIdentityProvider = new cognito.UserPoolIdentityProviderGoogle(
-      this,
-      "google",
-      {
-        userPool: integratedUserPool,
-        clientSecret: GOOGLE_CLIENT_SECRET,
-        clientId: GOOGLE_CLIENT_ID,
-        scopes: ["email", "openid", "phone"],
-        attributeMapping: {
-          email: cognito.ProviderAttribute.GOOGLE_EMAIL,
-          fullname: cognito.ProviderAttribute.GOOGLE_NAME,
-          phoneNumber: cognito.ProviderAttribute.GOOGLE_PHONE_NUMBERS,
-        },
-      }
-    );
-    const standardCognitoAttributes = {
-      givenName: true,
-      familyName: true,
-      email: true,
-      emailVerified: true,
-      address: true,
-      birthdate: true,
-      gender: true,
-      locale: true,
-      middleName: true,
-      fullname: true,
-      nickname: true,
-      phoneNumber: true,
-      phoneNumberVerified: true,
-      profilePicture: true,
-      preferredUsername: true,
-      profilePage: true,
-      timezone: true,
-      lastUpdateTime: true,
-      website: true,
-    };
-
-    const clientReadAttributes = new cognito.ClientAttributes().withStandardAttributes(
-      standardCognitoAttributes
-    );
-    const clientWriteAttributes = new cognito.ClientAttributes().withStandardAttributes(
-      {
-        ...standardCognitoAttributes,
-        emailVerified: false,
-        phoneNumberVerified: false,
-      }
-    );
-
-    const userPoolClient = new cognito.UserPoolClient(
-      this,
-      "tagit-userpool-client",
-      {
-        userPool: integratedUserPool,
-        authFlows: {
-          adminUserPassword: true,
-          custom: true,
-          userSrp: true,
-        },
-        supportedIdentityProviders: [
-          cognito.UserPoolClientIdentityProvider.COGNITO,
-          UserPoolClientIdentityProvider.GOOGLE,
-        ],
-        oAuth: {
-          callbackUrls: [REDIRECT_URL],
-        },
-        readAttributes: clientReadAttributes,
-        writeAttributes: clientWriteAttributes,
-      }
-    );
+//    const integratedUserPool = new cognito.UserPool(this, "tagit-userpool", {
+//      selfSignUpEnabled: true,
+//      signInAliases: {
+//        email: true,
+//      },
+//      autoVerify: {
+//        email: true,
+//      },
+//      standardAttributes: {
+//        fullname: {
+//          required: true,
+//          mutable: true,
+//        },
+//      },
+//      passwordPolicy: {
+//        minLength: 6,
+//        requireLowercase: true,
+//        requireDigits: true,
+//        requireUppercase: false,
+//        requireSymbols: false,
+//      },
+//      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+//      removalPolicy: RemovalPolicy.RETAIN,
+//    });
+//    //TODO check how to configure SES for email sending https://bobbyhadz.com/blog/aws-cdk-cognito-user-pool-example
+//
+//    const googleIdentityProvider = new cognito.UserPoolIdentityProviderGoogle(
+//      this,
+//      "google",
+//      {
+//        userPool: integratedUserPool,
+//        clientSecret: GOOGLE_CLIENT_SECRET,
+//        clientId: GOOGLE_CLIENT_ID,
+//        scopes: ["email", "openid", "phone"],
+//        attributeMapping: {
+//          email: cognito.ProviderAttribute.GOOGLE_EMAIL,
+//          fullname: cognito.ProviderAttribute.GOOGLE_NAME,
+//          phoneNumber: cognito.ProviderAttribute.GOOGLE_PHONE_NUMBERS,
+//        },
+//      }
+//    );
+//    const standardCognitoAttributes = {
+//      givenName: true,
+//      familyName: true,
+//      email: true,
+//      emailVerified: true,
+//      address: true,
+//      birthdate: true,
+//      gender: true,
+//      locale: true,
+//      middleName: true,
+//      fullname: true,
+//      nickname: true,
+//      phoneNumber: true,
+//      phoneNumberVerified: true,
+//      profilePicture: true,
+//      preferredUsername: true,
+//      profilePage: true,
+//      timezone: true,
+//      lastUpdateTime: true,
+//      website: true,
+//    };
+//
+//    const clientReadAttributes = new cognito.ClientAttributes().withStandardAttributes(
+//      standardCognitoAttributes
+//    );
+//    const clientWriteAttributes = new cognito.ClientAttributes().withStandardAttributes(
+//      {
+//        ...standardCognitoAttributes,
+//        emailVerified: false,
+//        phoneNumberVerified: false,
+//      }
+//    );
+//
+//    const userPoolClient = new cognito.UserPoolClient(
+//      this,
+//      "tagit-userpool-client",
+//      {
+//        userPool: integratedUserPool,
+//        authFlows: {
+//          adminUserPassword: true,
+//          custom: true,
+//          userSrp: true,
+//        },
+//        supportedIdentityProviders: [
+//          cognito.UserPoolClientIdentityProvider.COGNITO,
+//          UserPoolClientIdentityProvider.GOOGLE,
+//        ],
+//        oAuth: {
+//          callbackUrls: [REDIRECT_URL],
+//        },
+//        readAttributes: clientReadAttributes,
+//        writeAttributes: clientWriteAttributes,
+//      }
+//    );
 
     const userPool = cognito.UserPool.fromUserPoolId(
       this,
-      "my-docbook-userpool",
-      "us-east-1_6XzqjeVZE"
+	process.env.USER_POOL_NAME!,
+	process.env.USER_POOL_ID!
+
     );
 
     const authorizer = new HttpUserPoolAuthorizer(
@@ -288,11 +289,11 @@ export class DockbookmarkInfraStack extends Stack {
       authorizer,
     });
 
-    new CfnOutput(this, "userPoolId", {
-      value: integratedUserPool.userPoolId,
-    });
-    new CfnOutput(this, "userPoolClientId", {
-      value: userPoolClient.userPoolClientId,
-    });
+//    new CfnOutput(this, "userPoolId", {
+//      value: integratedUserPool.userPoolId,
+//    });
+//    new CfnOutput(this, "userPoolClientId", {
+//      value: userPoolClient.userPoolClientId,
+//    });
   }
 }
