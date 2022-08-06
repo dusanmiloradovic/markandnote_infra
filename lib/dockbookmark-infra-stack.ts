@@ -17,111 +17,6 @@ export class DockbookmarkInfraStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-<<<<<<< HEAD
-    const userPool = cognito.UserPool.fromUserPoolId(
-=======
-    //    const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
-    //      this,
-    //      "my-dockbook-appclient id",
-    //      "6du6995d4kbn53gfqq4qfhd9f7"
-    //    );
-
-    //    const integratedUserPool = new cognito.UserPool(this, "tagit-userpool", {
-    //      selfSignUpEnabled: true,
-    //      signInAliases: {
-    //        email: true,
-    //      },
-    //      autoVerify: {
-    //        email: true,
-    //      },
-    //      standardAttributes: {
-    //        fullname: {
-    //          required: true,
-    //          mutable: true,
-    //        },
-    //      },
-    //      passwordPolicy: {
-    //        minLength: 6,
-    //        requireLowercase: true,
-    //        requireDigits: true,
-    //        requireUppercase: false,
-    //        requireSymbols: false,
-    //      },
-    //      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
-    //      removalPolicy: RemovalPolicy.RETAIN,
-    //    });
-    //    //TODO check how to configure SES for email sending https://bobbyhadz.com/blog/aws-cdk-cognito-user-pool-example
-    //
-    //    const googleIdentityProvider = new cognito.UserPoolIdentityProviderGoogle(
-    //      this,
-    //      "google",
-    //      {
-    //        userPool: integratedUserPool,
-    //        clientSecret: GOOGLE_CLIENT_SECRET,
-    //        clientId: GOOGLE_CLIENT_ID,
-    //        scopes: ["email", "openid", "phone"],
-    //        attributeMapping: {
-    //          email: cognito.ProviderAttribute.GOOGLE_EMAIL,
-    //          fullname: cognito.ProviderAttribute.GOOGLE_NAME,
-    //          phoneNumber: cognito.ProviderAttribute.GOOGLE_PHONE_NUMBERS,
-    //        },
-    //      }
-    //    );
-    //    const standardCognitoAttributes = {
-    //      givenName: true,
-    //      familyName: true,
-    //      email: true,
-    //      emailVerified: true,
-    //      address: true,
-    //      birthdate: true,
-    //      gender: true,
-    //      locale: true,
-    //      middleName: true,
-    //      fullname: true,
-    //      nickname: true,
-    //      phoneNumber: true,
-    //      phoneNumberVerified: true,
-    //      profilePicture: true,
-    //      preferredUsername: true,
-    //      profilePage: true,
-    //      timezone: true,
-    //      lastUpdateTime: true,
-    //      website: true,
-    //    };
-    //
-    //    const clientReadAttributes = new cognito.ClientAttributes().withStandardAttributes(
-    //      standardCognitoAttributes
-    //    );
-    //    const clientWriteAttributes = new cognito.ClientAttributes().withStandardAttributes(
-    //      {
-    //        ...standardCognitoAttributes,
-    //        emailVerified: false,
-    //        phoneNumberVerified: false,
-    //      }
-    //    );
-    //
-    //    const userPoolClient = new cognito.UserPoolClient(
-    //      this,
-    //      "tagit-userpool-client",
-    //      {
-    //        userPool: integratedUserPool,
-    //        authFlows: {
-    //          adminUserPassword: true,
-    //          custom: true,
-    //          userSrp: true,
-    //        },
-    //        supportedIdentityProviders: [
-    //          cognito.UserPoolClientIdentityProvider.COGNITO,
-    //          UserPoolClientIdentityProvider.GOOGLE,
-    //        ],
-    //        oAuth: {
-    //          callbackUrls: [REDIRECT_URL],
-    //        },
-    //        readAttributes: clientReadAttributes,
-    //        writeAttributes: clientWriteAttributes,
-    //      }
-    //    );
-
     const userPool = cognito.UserPool.fromUserPoolId(
       this,
       process.env.USER_POOL_NAME!,
@@ -129,7 +24,6 @@ export class DockbookmarkInfraStack extends Stack {
     );
 
     const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
->>>>>>> ba0e4f572b1fe4e9634cbaf5c57744f0c23de593
       this,
       process.env.USER_POOL_CLIENT_NAME!,
       process.env.USER_POOL_CLIENT_ID!
@@ -139,10 +33,8 @@ export class DockbookmarkInfraStack extends Stack {
       "user-pool-authorizer",
       userPool,
       {
-<<<<<<< HEAD
-=======
         userPoolClients: [userPoolClient],
->>>>>>> ba0e4f572b1fe4e9634cbaf5c57744f0c23de593
+
         identitySource: ["$request.header.Authorization"],
       }
     );
@@ -292,15 +184,5 @@ export class DockbookmarkInfraStack extends Stack {
       integration: ignoreWebsiteIntegration,
       authorizer,
     });
-<<<<<<< HEAD
-=======
-
-    //    new CfnOutput(this, "userPoolId", {
-    //      value: integratedUserPool.userPoolId,
-    //    });
-    //    new CfnOutput(this, "userPoolClientId", {
-    //      value: userPoolClient.userPoolClientId,
-    //    });
->>>>>>> ba0e4f572b1fe4e9634cbaf5c57744f0c23de593
   }
 }
