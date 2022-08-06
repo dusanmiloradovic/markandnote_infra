@@ -44,16 +44,16 @@ async function getUserDetails(accessToken: string): Promise<UserDetails> {
   console.log(`Cognito username=${userid}`);
   for (let ua of userAttributes) {
     console.log(`UA: ${ua.Name} = ${ua.Value}`);
-    if (ua.Name == "username") {
+    if (ua.Name === "username") {
       userid = ua.Value ?? "";
     }
-    if (ua.Name == "email") {
+    if (ua.Name === "email") {
       userid = ua.Value ?? "";
     }
-    if ((ua.Name = "name")) {
+    if (ua.Name === "name") {
       displayname = ua.Value ?? "";
     }
-    if (ua.Name == "phone_number") {
+    if (ua.Name === "phone_number") {
       phonenumber = ua.Value ?? "";
     }
     if (ua.Name == "sub") {
@@ -208,7 +208,8 @@ export const getHandler = async (
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const Bucket: string = process.env.BUCKET!;
-  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
@@ -224,7 +225,8 @@ export const handleIsWebsiteIgnored = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
@@ -240,7 +242,8 @@ export const handleIgnoreWebsite = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const qryParams: APIGatewayProxyEventQueryStringParameters = event.queryStringParameters!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
