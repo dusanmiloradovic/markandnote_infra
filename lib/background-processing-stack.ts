@@ -6,6 +6,7 @@ import {aws_cloudfront_origins as origins} from "aws-cdk-lib";
 import {aws_iam as iam} from "aws-cdk-lib";
 import {ViewerProtocolPolicy} from "aws-cdk-lib/aws-cloudfront";
 import {aws_ec2 as ec2} from "aws-cdk-lib";
+import {readFileSync} from "fs";
 
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -104,7 +105,9 @@ export class BackgroundProcessingStack extends Stack {
       keyName:"background-processing"
     });
 
-
+    const userDataScript = readFileSync('./lib/user-data.sh', 'utf8');
+    // 👇 add the User Data script to the Instance
+    backgroudProcessingEc2Instance.addUserData(userDataScript);
 
   }
 
