@@ -10,7 +10,7 @@ yum install -y chromium
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 npm install
-npx tsc
+npm build
 
 
 
