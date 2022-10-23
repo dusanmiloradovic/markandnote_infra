@@ -5,6 +5,7 @@ import {aws_cloudfront as cloudfront} from "aws-cdk-lib";
 import {aws_cloudfront_origins as origins} from "aws-cdk-lib";
 import {aws_iam as iam} from "aws-cdk-lib";
 import {ViewerProtocolPolicy} from "aws-cdk-lib/aws-cloudfront";
+import {aws_ec2 as ec2} from "aws-cdk-lib";
 
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -67,6 +68,40 @@ export class BackgroundProcessingStack extends Stack {
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         responseHeadersPolicy: responseHeaderPolicy
       },
+    });
+
+    const vpc = new ec2.Vpc(this, "pages-processing-vpc", {
+      cidr: "10.0.0.0/16",
+      natGateways: 0,
+      subnetConfiguration: [
+        {name: "public", cidrMask: 24, subnetType: ec2.SubnetType.PUBLIC}
+      ]
+    });
+
+    const backgroundProcessSG = new ec2.SecurityGroup(this, "pages-processing-sg", {
+      vpc,
+      allowAllOutbound: true
+    });
+
+    backgroundProcessSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(3000), "Allow test express server");
+    backgroundProcessSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(22), "Allow SSH");
+
+    const backgroundProcessRole=new iam.Role(this,"background-process-role",{
+      assumedBy:new iam.ServicePrincipal("ec2.amazonaws.com"),
+      managedPolicies:[
+        iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonS3FullAccess")
+      ]
+    });
+
+    const backgroudProcessingEc2Instance=new ec2.Instance(this,"background-processing-ec3-instance",{
+      vpc,
+      securityGroup:backgroundProcessSG,
+      instanceName:"background-processing-instance",
+      instanceType:ec2.InstanceType.of(ec2.InstanceClass.T3,ec2.InstanceSize.SMALL),
+      machineImage:ec2.MachineImage.latestAmazonLinux({
+        generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
+      }),
+      keyName:"background-processing"
     });
 
 

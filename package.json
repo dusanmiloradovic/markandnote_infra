@@ -9,7 +9,7 @@
     "watch": "tsc -w",
     "test": "jest",
     "cdk": "cdk",
-    "deploy": "cross-env USER_POOL_NAME=tagitwebfb80094f_userpool_fb80094f-dev USER_POOL_ID=us-east-1_6x97djHM0 USER_POOL_CLIENT_NAME=tagitwfb80094f_app_clientWeb USER_POOL_CLIENT_ID=7ol44ov6svfar1rfu9jrjj5lma cdk deploy"
+    "deploy": "cross-env USER_POOL_NAME=tagitwebfb80094f_userpool_fb80094f-dev USER_POOL_ID=us-east-1_6x97djHM0 USER_POOL_CLIENT_NAME=tagitwfb80094f_app_clientWeb USER_POOL_CLIENT_ID=7ol44ov6svfar1rfu9jrjj5lma cdk deploy --all"
   },
   "devDependencies": {
     "@types/jest": "^28.1.1",
