@@ -13,7 +13,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 
-export class DockbookmarkInfraStack extends Stack {
+export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
@@ -64,7 +64,7 @@ export class DockbookmarkInfraStack extends Stack {
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_14_X,
+      runtime: lambda.Runtime.NODEJS_16_X,
       handler: "setHandler",
       entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
       bundling: {
@@ -85,7 +85,7 @@ export class DockbookmarkInfraStack extends Stack {
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_14_X,
+      runtime: lambda.Runtime.NODEJS_16_X,
       handler: "getHandler",
       entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
       bundling: {
@@ -106,7 +106,7 @@ export class DockbookmarkInfraStack extends Stack {
     const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_14_X,
+      runtime: lambda.Runtime.NODEJS_16_X,
       handler: "handleIgnoreWebsite",
       entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
       bundling: {
@@ -122,7 +122,7 @@ export class DockbookmarkInfraStack extends Stack {
     const isWebsiteIgnoredF = new NodejsFunction(this, "IsWbsiteIgnored", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_14_X,
+      runtime: lambda.Runtime.NODEJS_16_X,
       handler: "handleIsWebsiteIgnored",
       entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
       bundling: {
