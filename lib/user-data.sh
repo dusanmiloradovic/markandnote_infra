@@ -6,6 +6,7 @@ amazon-linux-extras install epel -y
 yum install -y chromium
 cat > /tmp/installScript.sh << EOF
 # START
+rm -rf *
 echo "Setting up NodeJS Environment"
 curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.34.0/install.sh | bash
 # . ~/.nvm/nvm.sh
