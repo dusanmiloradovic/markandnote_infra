@@ -94,11 +94,12 @@ export class BackgroundProcessingStack extends Stack {
       ]
     });
 
-    const backgroudProcessingEc2Instance=new ec2.Instance(this,"background-processing-ec3-instance",{
+
+    const backgroudProcessingEc2Instance=new ec2.Instance(this,"background-processing-ec2-instance",{
       vpc,
       securityGroup:backgroundProcessSG,
       instanceName:"background-processing-instance",
-      instanceType:ec2.InstanceType.of(ec2.InstanceClass.T3,ec2.InstanceSize.SMALL),
+      instanceType:ec2.InstanceType.of(ec2.InstanceClass.T2,ec2.InstanceSize.MICRO), //TODO change this in settings
       machineImage:ec2.MachineImage.latestAmazonLinux({
         generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
       }),

@@ -9,19 +9,14 @@ cat > /tmp/installScript.sh << EOF
 rm -rf *
 echo "Setting up NodeJS Environment"
 curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.34.0/install.sh | bash
-# . ~/.nvm/nvm.sh
 . ~/.bashrc
 # Install nvm
 nvm install 16
 nvm use 16
 echo node -v
-# echo 'export NVM_DIR="/home/ec2-user/.nvm"' >> /home/ec2-user/.bashrc
-# echo '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"  # This loads nvm' >> /home/ec2-user/.bashrc
-# Dot source the files to ensure that variables are available within the current shell
-# . /home/ec2-user/.nvm/nvm.sh
-# . /home/ec2-user/.bashrc
 
 cd ~
+echo "why" > truc.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 npm install
