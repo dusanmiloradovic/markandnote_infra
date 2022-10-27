@@ -4,6 +4,7 @@ yum install -y git
 yum install -y emacs
 amazon-linux-extras install epel -y
 yum install -y chromium
+rm /tmp/installScript.sh
 cat > /tmp/installScript.sh << EOF
 # START
 rm -rf *
@@ -21,7 +22,7 @@ git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnp
 cd docbookmark-infra/backgroundProcessing
 npm install
 npm run build
-nohup node dist/app.js &
+nohup node dist/app.js &>output.log
 echo "Done"
 EOF
 chown ec2-user:ec2-user /tmp/installScript.sh && chmod a+x /tmp/installScript.sh
