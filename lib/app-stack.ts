@@ -58,7 +58,6 @@ export class AppStack extends Stack {
 
     const userDataTable = new dynamodb.Table(this, "UserDataTable", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
-      tableName: "UserDataTable",
     });
 
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
