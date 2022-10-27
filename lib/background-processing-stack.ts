@@ -111,9 +111,9 @@ export class BackgroundProcessingStack extends Stack {
 
 
     const backgroudProcessingEc2Instance = new ec2.Instance(this, "background-processing-ec2-instance", {
+      instanceName:`new-instance-${new Date().getMilliseconds()}`,
       vpc,
       securityGroup: backgroundProcessSG,
-      instanceName: "background-processing-instance",
       instanceType: ec2.InstanceType.of(ec2.InstanceClass.T2, ec2.InstanceSize.MICRO), //TODO change this in settings
       role: backgroundProcessRole,
       machineImage: ec2.MachineImage.latestAmazonLinux({
