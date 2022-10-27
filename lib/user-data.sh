@@ -4,8 +4,8 @@ yum install -y git
 yum install -y emacs
 amazon-linux-extras install epel -y
 yum install -y chromium
-rm /tmp/installScript.sh
-cat > /tmp/installScript.sh << EOF
+rm /tmp/installScript2.sh
+cat > /tmp/installScript2.sh << EOF
 # START
 rm -rf *
 echo "Setting up NodeJS Environment"
@@ -17,16 +17,16 @@ nvm use 16
 echo node -v
 
 cd ~
-echo "why" > truc.txt
+echo "why" > tric.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 npm install
 npm run build
-nohup node dist/app.js &>output.log
+nohup node dist/app.js >outputnew.log 2>&1 &
 echo "Done"
 EOF
-chown ec2-user:ec2-user /tmp/installScript.sh && chmod a+x /tmp/installScript.sh
-sleep 1; su - ec2-user -c "/tmp/installScript.sh" > /home/ec2-user/install.log
+chown ec2-user:ec2-user /tmp/installScript2.sh && chmod a+x /tmp/installScript2.sh
+sleep 1; su - ec2-user -c "/tmp/installScript2.sh" > /home/ec2-user/install.log
 # su - ec2-user -c 'cd ~ && git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git && cd docbookmark-infra/backgroundProcessing && npm install && npm build && nohup node ./dist/app.js &'
 
 
