@@ -18,6 +18,7 @@ import {Effect, PolicyDocument, PolicyStatement} from "aws-cdk-lib/aws-iam";
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
+
     const bucket: IBucket = new s3.Bucket(this, "PrivateSavedPages", {
       publicReadAccess: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
@@ -124,6 +125,7 @@ export class BackgroundProcessingStack extends Stack {
 
     const userDataScript = readFileSync('./lib/user-data.sh', 'utf8');
     // 👇 add the User Data script to the Instance
+    userDataScript.replace("${s3Bucket}",bucket.bucketName);
     backgroudProcessingEc2Instance.addUserData(userDataScript);
 
   }

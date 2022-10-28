@@ -4,7 +4,9 @@ import {IFileResult} from "fast-mhtml";
 
 const client = new S3Client({ region: "us-east-1" });
 
-const bucketName:string = "testwebsite-dusan";
+const bucketName:string = process.env.S3_BUCKET;
+console.log(`Using s3 bucket ${bucketName}`);
+
 export async function uploadDirectory(directoryName:string){
   // all the temporary directories will be on the same level
   const rd=await fs.readdir(`./out/${directoryName}`);

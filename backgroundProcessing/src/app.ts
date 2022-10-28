@@ -1,19 +1,17 @@
+import * as dotenv from 'dotenv';
+dotenv.config();
 import express from "express";
-import { Parser, Converter } from "fast-mhtml";
+import { Parser } from "fast-mhtml";
 import puppeteer from "puppeteer-extra";
-
-
 const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
+import * as fs from "node:fs/promises";
+import { Browser } from "puppeteer";
+import * as path from "path";
+import {  uploadOneFile } from "./s3-utils";
 
 const app = express();
 const port = 3000;
-import * as fs from "node:fs/promises";
-
-import os from "os";
-import { Browser } from "puppeteer";
-import * as path from "path";
-import { uploadDirectory, uploadOneFile } from "./s3-utils";
 
 const parser = new Parser({});
 
@@ -23,7 +21,6 @@ async function convertMhtmlToHtml(encUrl: string, fileName: string):Promise<stri
   const pathToFile = `./out/${encUrl}`;
   const content = await fs.readFile(pathToFile + "/" + fileName);
   const splitFiles = parser.parse(content).rewrite().spit();
-  let index: number = 0;
   let outFileName="";
   const waitAll = Promise.all<void>(
     splitFiles.map((f, index) => {
