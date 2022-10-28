@@ -14,7 +14,6 @@ import {IBucket} from "aws-cdk-lib/aws-s3/lib/bucket";
 import {ViewerProtocolPolicy} from "aws-cdk-lib/aws-cloudfront";
 import {readFileSync} from "fs";
 import {Effect, PolicyDocument, PolicyStatement} from "aws-cdk-lib/aws-iam";
-import {UserData} from "aws-cdk-lib/aws-ec2";
 
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -112,13 +111,6 @@ export class BackgroundProcessingStack extends Stack {
     });
 
 
-    function getUserData():UserData {
-      const userDataScript = readFileSync('./lib/user-data.sh', 'utf8');
-      // 👇 add the User Data script to the Instance
-      userDataScript.replace("${s3Bucket}",bucket.bucketName);
-      return UserData.custom(userDataScript);
-    }
-
     const backgroudProcessingEc2Instance = new ec2.Instance(this, "background-processing-ec2-instance", {
       instanceName:`new-instance-${new Date().getMilliseconds()}`,
       vpc,
@@ -128,9 +120,13 @@ export class BackgroundProcessingStack extends Stack {
       machineImage: ec2.MachineImage.latestAmazonLinux({
         generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
       }),
-      keyName: "background-processing",
-      userData:getUserData()
+      keyName: "background-processing"
     });
+
+    let userDataScript = readFileSync('./lib/user-data.sh', 'utf8');
+    // 👇 add the User Data script to the Instance
+    userDataScript =userDataScript.replace("${s3Bucket}",bucket.bucketName);
+    backgroudProcessingEc2Instance.addUserData(userDataScript);
 
   }
 
