@@ -1,10 +1,11 @@
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {DynamoDBClient} from "@aws-sdk/client-dynamodb";
+import {DynamoDBDocumentClient, GetCommand, GetCommandOutput, PutCommand,} from "@aws-sdk/lib-dynamodb";
 import {
-  DynamoDBDocumentClient,
-  GetCommand,
-  GetCommandOutput,
-  PutCommand,
-} from "@aws-sdk/lib-dynamodb";
+  APIGatewayProxyEventQueryStringParameters,
+  APIGatewayProxyEventV2WithJWTAuthorizer,
+  APIGatewayProxyResultV2
+} from "aws-lambda";
+import {getUserFromApiEvent} from "./userDetails";
 
 const ignoreUsersTable = process.env.IGNORE_USERS_TABLE;
 const ignoreCommentsTable = process.env.IGNORE_COMMENTS_TABLE;
@@ -199,4 +200,36 @@ export const isWebsiteIgnored = async (
   }
   const ignored: string[] = data.Item.ignored;
   return ignored.indexOf(website) != -1;
+};
+export const isWebSiteIgnoredHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({message: "Empty input"}),
+      statusCode: 500,
+    };
+  }
+  const res = await isWebsiteIgnored(user, url);
+  return {body: JSON.stringify(res), statusCode: 200};
+};
+export const ignoreWebSiteHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({message: "Empty input"}),
+      statusCode: 500,
+    };
+  }
+  await ignoreWebsite(user, url);
+  return {body: JSON.stringify("ok"), statusCode: 200};
 };

@@ -64,8 +64,8 @@ export class AppStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "setHandler",
-      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      handler: "setCommentsHandler",
+      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -85,8 +85,8 @@ export class AppStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "getHandler",
-      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      handler: "getCommentsHandler",
+      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -106,8 +106,8 @@ export class AppStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "handleIgnoreWebsite",
-      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      handler: "ignoreWebSiteHandler",
+      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -122,8 +122,8 @@ export class AppStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "handleIsWebsiteIgnored",
-      entry: path.join(__dirname, `/../resources/setBookmarkData/index.ts`),
+      handler: "isWebSiteIgnoredHandler",
+      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
