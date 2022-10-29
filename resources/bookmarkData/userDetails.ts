@@ -2,7 +2,7 @@ import {
   AttributeType,
   CognitoIdentityProviderClient,
   GetUserCommand
-} from "@aws-sdk/client-cognito-identity-provider/dist-types/index";
+} from "@aws-sdk/client-cognito-identity-provider";
 import {APIGatewayProxyEventV2WithJWTAuthorizer} from "aws-lambda";
 
 export type UserDetails = {

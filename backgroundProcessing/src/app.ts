@@ -7,7 +7,6 @@ const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
 import * as fs from "node:fs/promises";
 import { Browser } from "puppeteer";
-import * as path from "path";
 import {  uploadOneFile } from "./s3-utils";
 
 const app = express();
@@ -61,14 +60,7 @@ async function convertMhtmlToHtml(encUrl: string, fileName: string):Promise<stri
       return uploadOneFile(encUrl, _f);
     })
   );
-  // for (let spitFile of splitFiles) {
-  //   const fileName =
-  //     path.extname(spitFile.filename) !== ".html" && index++ === 0
-  //       ? spitFile.filename + ".html"
-  //       : spitFile.filename;
-  //   //   await fs.writeFile(pathToFile+"/"+fileName,spitFile.content);
-  //   await uploadOneFile(encUrl, spitFile);
-  // }
+
   await waitAll;
   await fs.rm(pathToFile + "/" + fileName);
   return outFileName;

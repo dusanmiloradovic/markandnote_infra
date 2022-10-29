@@ -1,8 +1,7 @@
-import {GetObjectCommand, GetObjectCommandOutput, ListObjectsV2Command, S3Client,} from "@aws-sdk/client-s3";
+import {GetObjectCommand, GetObjectCommandOutput, ListObjectsV2Command, S3Client,PutObjectCommand} from "@aws-sdk/client-s3";
 import {Comment} from "./external-types";
 import {getIgnoredComments, getIgnoredUsers, ignoreComment, ignoreUser} from "./ignore";
 import {AWSJsonResponse} from "./types";
-import {PutObjectCommand} from "@aws-sdk/client-s3/dist-types/index";
 import {
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyEventV2WithJWTAuthorizer,
