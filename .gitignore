@@ -12,6 +12,7 @@ cdk.out
 /test-infra.yml
 cdk-outputs.json
 /backgroundProcessing/dist/
+/backgroundProcessing/.env
 /.idea/docbookmark-infra.iml
 /.idea/vcs.xml
 /.idea/modules.xml

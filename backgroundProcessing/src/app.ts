@@ -24,6 +24,7 @@ async function convertMhtmlToHtml(encUrl: string, fileName: string):Promise<stri
   let outFileName="";
   const waitAll = Promise.all<void>(
     splitFiles.map((f, index) => {
+      console.log(f.filename);
       const _f =
         index === 0 && path.extname(f.filename) !== ".html"
           ? { ...f, filename: f.filename + ".html" }
