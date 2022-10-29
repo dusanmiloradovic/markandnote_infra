@@ -13,9 +13,36 @@ import {  uploadOneFile } from "./s3-utils";
 const app = express();
 const port = 3000;
 
-const parser = new Parser({});
+
 
 const _browser: Promise<Browser> = puppeteer.launch();
+
+
+
+const cyrb53 = (str, seed = 0) => {
+  let h1 = 0xdeadbeef ^ seed,
+    h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+};
+
+const urlRewriter=(url:string):string=>{
+  const removedQry=url.split("?")[0].split("#")[0];
+  const lI=removedQry.lastIndexOf("/");
+  const firstPart=removedQry.substring(0,lI);
+  const lastPart=removedQry.substring(lI+1);
+  return cyrb53(firstPart)+lastPart;
+}
+
+const parser = new Parser({rewriteFn:urlRewriter});
 
 async function convertMhtmlToHtml(encUrl: string, fileName: string):Promise<string> {
   const pathToFile = `./out/${encUrl}`;
@@ -24,15 +51,12 @@ async function convertMhtmlToHtml(encUrl: string, fileName: string):Promise<stri
   let outFileName="";
   const waitAll = Promise.all<void>(
     splitFiles.map((f, index) => {
-      console.log(f.filename);
       const _f =
-        index === 0 && path.extname(f.filename) !== ".html"
-          ? { ...f, filename: f.filename + ".html" }
+        index === 0
+          ? { ...f, filename: "index.html" }
           : f;
       if (index===0){
         outFileName=`${encUrl}/${_f.filename};`
-        console.log("OUT");
-        console.log(outFileName)
       }
       return uploadOneFile(encUrl, _f);
     })
