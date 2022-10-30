@@ -1,15 +1,15 @@
-import { Stack, StackProps, Duration } from "aws-cdk-lib";
+import {Stack, StackProps, Duration} from "aws-cdk-lib";
 
-import { Construct } from "constructs";
-import { aws_s3 as s3 } from "aws-cdk-lib";
-import { aws_lambda as lambda } from "aws-cdk-lib";
-import { aws_dynamodb as dynamodb } from "aws-cdk-lib";
-import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
-import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
-import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
-import { aws_cognito as cognito } from "aws-cdk-lib";
-import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
+import {Construct} from "constructs";
+import {aws_s3 as s3} from "aws-cdk-lib";
+import {aws_lambda as lambda} from "aws-cdk-lib";
+import {aws_dynamodb as dynamodb} from "aws-cdk-lib";
+import {IBucket} from "aws-cdk-lib/aws-s3/lib/bucket";
+import {HttpApi, HttpMethod} from "@aws-cdk/aws-apigatewayv2-alpha";
+import {HttpLambdaIntegration} from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
+import {NodejsFunction} from "aws-cdk-lib/aws-lambda-nodejs";
+import {aws_cognito as cognito} from "aws-cdk-lib";
+import {HttpUserPoolAuthorizer} from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
 
 import * as path from "path";
 
@@ -44,20 +44,30 @@ export class AppStack extends Stack {
     });
 
     const ignoreUsersTable = new dynamodb.Table(this, "IgnoreUsers", {
-      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      partitionKey: {name: "user", type: dynamodb.AttributeType.STRING},
     });
 
     const ignoreCommentsTable = new dynamodb.Table(this, "IgnoreComments", {
-      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "url", type: dynamodb.AttributeType.STRING },
+      partitionKey: {name: "user", type: dynamodb.AttributeType.STRING},
+      sortKey: {name: "url", type: dynamodb.AttributeType.STRING},
     });
 
     const ignoredWebsites = new dynamodb.Table(this, "IgnoredWebsites", {
-      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      partitionKey: {name: "user", type: dynamodb.AttributeType.STRING},
     });
 
     const userDataTable = new dynamodb.Table(this, "UserDataTable", {
-      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      partitionKey: {name: "user", type: dynamodb.AttributeType.STRING},
+    });
+
+    const tagThreadTable = new dynamodb.Table(this, "TagThreadTable", {
+      partitionKey: {name: "url", type: dynamodb.AttributeType.STRING},
+      sortKey: {name: "threadId", type: dynamodb.AttributeType.STRING}
+    });
+
+    const threadAccessTable = new dynamodb.Table(this, "ThreadAccessTable", {
+      partitionKey: {name: "user", type: dynamodb.AttributeType.STRING},
+      sortKey: {name: "threadId", type: dynamodb.AttributeType.STRING}
     });
 
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
@@ -74,12 +84,16 @@ export class AppStack extends Stack {
         BUCKET: bucket.bucketName,
         IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
+        TAG_THREAD_TABLE:tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE:threadAccessTable.tableName
       },
     });
 
     bucket.grantReadWrite(setBookmarkDataF);
     ignoreCommentsTable.grantReadWriteData(setBookmarkDataF);
     ignoreUsersTable.grantReadWriteData(setBookmarkDataF);
+    tagThreadTable.grantReadWriteData(setBookmarkDataF);
+    threadAccessTable.grantReadWriteData(setBookmarkDataF);
 
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
       memorySize: 1024,
@@ -95,12 +109,16 @@ export class AppStack extends Stack {
         BUCKET: bucket.bucketName,
         IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
+        TAG_THREAD_TABLE:tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE:threadAccessTable.tableName
       },
     });
 
     bucket.grantRead(getBookmarkDataF);
     ignoreCommentsTable.grantReadData(getBookmarkDataF);
     ignoreUsersTable.grantReadData(getBookmarkDataF);
+    tagThreadTable.grantReadData(getBookmarkDataF);
+    threadAccessTable.grantReadData(getBookmarkDataF);
 
     const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
       memorySize: 1024,

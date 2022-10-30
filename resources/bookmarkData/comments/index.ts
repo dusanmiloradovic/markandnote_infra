@@ -1,13 +1,13 @@
 import {GetObjectCommand, GetObjectCommandOutput, ListObjectsV2Command, S3Client,PutObjectCommand} from "@aws-sdk/client-s3";
-import {Comment} from "./external-types";
-import {getIgnoredComments, getIgnoredUsers, ignoreComment, ignoreUser} from "./ignore";
-import {AWSJsonResponse} from "./types";
+import {Comment} from "../external-types";
+import {getIgnoredComments, getIgnoredUsers, ignoreComment, ignoreUser} from "../ignore";
+import {AWSJsonResponse} from "../types";
 import {
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyResultV2
 } from "aws-lambda";
-import {getUserDetailsFromApiEvent, getUserFromApiEvent, WRONG_USER_RESPONSE} from "./userDetails";
+import {getUserDetailsFromApiEvent, getUserFromApiEvent, WRONG_USER_RESPONSE} from "../userDetails";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
