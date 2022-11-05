@@ -46,21 +46,19 @@ async function putThreadInfo(
 type ISODateTime = string;
 
 export interface ThreadInfo {
+  url:string;
   threadName: string;
   description?: string;
   started: ISODateTime;
   owner: string;
+  threadId:string;
 }
 
 export async function startPublicThread(
   user: string,
   url: string
-): Promise<string> {
-  const threadInfo: ThreadInfo = {
-    owner: user,
-    started: new Date().toISOString(),
-    threadName: "public",
-  };
+): Promise<ThreadInfo> {
+
   let threadId = +hash(url) + "_public";
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
@@ -73,10 +71,17 @@ export async function startPublicThread(
     // in the future think about the scenario of creating two public threads
     throw Error(`Public thread already exists for this url`);
   }
+  const threadInfo: ThreadInfo = {
+    owner: user,
+    url,
+    started: new Date().toISOString(),
+    threadName: "public",
+    threadId,
+  };
 
   await putThreadInfo(url, threadId, user, threadInfo);
 
-  return threadId;
+  return threadInfo;
 }
 
 export async function startPrivateThread(
@@ -84,15 +89,10 @@ export async function startPrivateThread(
   url: string,
   threadName: string,
   threadDescription?: string
-): Promise<string> {
+): Promise<ThreadInfo> {
   // TODO see if the user has privileges to start the private thread
 
-  const threadInfo: ThreadInfo = {
-    owner: user,
-    started: new Date().toISOString(),
-    threadName: threadName,
-    description: threadDescription,
-  };
+
   const threadId = hash(url) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
@@ -105,8 +105,16 @@ export async function startPrivateThread(
     // in the future think about the scenario of creating two public threads
     throw Error(`Thread with the same name already exists for this url`);
   }
+  const threadInfo: ThreadInfo = {
+    owner: user,
+    url,
+    started: new Date().toISOString(),
+    threadName: threadName,
+    description: threadDescription,
+    threadId
+  };
   await putThreadInfo(url, threadId, user, threadInfo);
-  return threadId;
+  return threadInfo;
 }
 
 export async function addUserToAThread(
@@ -192,7 +200,7 @@ export async function getListOfThreadForUser(
 export async function getPublicThreadAndStartIfNotExists(
   user: string,
   url: string
-): Promise<string> {
+): Promise<ThreadInfo> {
   // for public threads there is no need to allow the user to access, anyone can access and comment
   // we have upon first call to this function to insert an item into table ThreadAccess
   // so next time it will come, and it will come with get list of threads lambda

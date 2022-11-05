@@ -200,9 +200,9 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
       statusCode: 500,
     };
   }
-  const threadId = await getPublicThreadAndStartIfNotExists(user, url);
+  const threadInfo = await getPublicThreadAndStartIfNotExists(user, url);
   return {
     statusCode: 200,
-    body: threadId,
+    body: JSON.stringify(threadInfo),
   };
 };
