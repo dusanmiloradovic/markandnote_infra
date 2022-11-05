@@ -42,6 +42,7 @@ export const ignoreUser = async (
   );
 };
 
+//Ignore web site is not relevant anymore, its here just in case
 export const ignoreWebsite = async (
   user: string,
   website: string
@@ -106,7 +107,7 @@ export const revertIgnoreUser = async (
 
 export const ignoreComment = async (
   user: string,
-  url: string,
+  threadId: string,
   commentId: string
 ): Promise<void> => {
   const data: GetCommandOutput = await ddbDocClient.send(
@@ -114,7 +115,7 @@ export const ignoreComment = async (
       TableName: ignoreCommentsTable,
       Key: {
         user,
-        url,
+        threadId,
       },
     })
   );
@@ -128,7 +129,7 @@ export const ignoreComment = async (
       TableName: ignoreCommentsTable,
       Item: {
         user,
-        url,
+        threadId,
         ignoredComments,
       },
     })
@@ -137,12 +138,12 @@ export const ignoreComment = async (
 
 export const getIgnoredComments = async (
   user: string,
-  url: string
+  threadId: string
 ): Promise<string[]> => {
   const data = await ddbDocClient.send(
     new GetCommand({
       TableName: ignoreCommentsTable,
-      Key: { user, url },
+      Key: { user, threadId },
     })
   );
   if (!data.Item) {

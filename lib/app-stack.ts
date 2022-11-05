@@ -49,7 +49,7 @@ export class AppStack extends Stack {
 
     const ignoreCommentsTable = new dynamodb.Table(this, "IgnoreComments", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "url", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
     });
 
     const ignoredWebsites = new dynamodb.Table(this, "IgnoredWebsites", {
