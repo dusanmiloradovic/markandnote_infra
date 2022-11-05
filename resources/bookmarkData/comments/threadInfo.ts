@@ -46,16 +46,21 @@ async function putThreadInfo(
 type ISODateTime = string;
 
 export interface ThreadInfo {
-  description: string;
+  threadName:string;
+  description?: string;
   started: ISODateTime;
   owner: string;
 }
 
 export async function startPublicThread(
   user: string,
-  url: string,
-  threadInfo: ThreadInfo
+  url: string
 ): Promise<string> {
+  const threadInfo:ThreadInfo={
+    owner:user,
+    started:new Date().toISOString(),
+    threadName:"public"
+  };
   let threadId = +hash(url) + "_public";
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
@@ -78,9 +83,16 @@ export async function startPrivateThread(
   user: string,
   url: string,
   threadName: string,
-  threadInfo: ThreadInfo
+  threadDescription?: string
 ): Promise<string> {
   // TODO see if the user has privileges to start the private thread
+
+  const threadInfo:ThreadInfo={
+    owner:user,
+    started:new Date().toISOString(),
+    threadName:threadName,
+    description:threadDescription
+  };
   const threadId = hash(url) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
@@ -121,6 +133,26 @@ export async function addUserToAThread(
   await ddbDocClient.send(new PutCommand(pci));
 }
 
+async function extractThreadInfo(
+  output: QueryCommandOutput
+): Promise<ThreadInfo[]> {
+  return await Promise.all(
+    output.Items!.map(async (item) => {
+      const threadId: string = item.threadId;
+      const url: string = item.url;
+      GetCommand;
+      const getCommandInput: GetCommandInput = {
+        Key: { url, threadId },
+        TableName: tagThreadTable,
+      };
+      const getCommand = new GetCommand(getCommandInput);
+      let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
+      const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
+      return threadInfo;
+    })
+  );
+}
+
 export async function getListOfThreads(
   user: string,
   url: string
@@ -136,19 +168,23 @@ export async function getListOfThreads(
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
-  return await Promise.all(
-    output.Items.map(async (item) => {
-      const threadId: string = item.threadId;
-      GetCommand;
-      const getCommandInput: GetCommandInput = {
-        Key: { url, threadId },
-        TableName: tagThreadTable,
-      };
-      const getCommand = new GetCommand(getCommandInput);
-      let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
-      const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
-      return threadInfo;
-    })
-  );
+  return await extractThreadInfo(output);
 }
 
+export async function getListOfThreadForUser(
+  user: string
+): Promise<ThreadInfo[]> {
+  // the difference from the previous function is that this one may be called infrequently and cached in the browser
+  // when the user navigates any site it will check the local cache, and if there is an access to the site, the content will be loaded (comments and highlights)
+
+  const queryCommand: QueryCommand = new QueryCommand({
+    TableName: threadAccessTable,
+    KeyConditionExpression: "user = :user",
+    ExpressionAttributeValues: { ":user": user },
+  });
+  let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
+  if (!output.Items || output.Items.length === 0) {
+    return [];
+  }
+  return await extractThreadInfo(output);
+}

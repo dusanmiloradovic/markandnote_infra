@@ -1,0 +1,187 @@
+import {
+  APIGatewayProxyEventQueryStringParameters,
+  APIGatewayProxyEventV2WithJWTAuthorizer,
+  APIGatewayProxyResultV2,
+} from "aws-lambda";
+import { Comment } from "./bookmarkData/external-types";
+import {
+  getUserDetailsFromApiEvent,
+  getUserFromApiEvent,
+  WRONG_USER_RESPONSE,
+} from "./bookmarkData/userDetails";
+import { AWSJsonResponse } from "./bookmarkData/types";
+import {
+  getComments,
+  ignoreCommentForUser,
+  ignoreCommentUser,
+  setPendingComment,
+  updateComment,
+} from "./bookmarkData/comments";
+import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
+import {
+  getListOfThreadForUser,
+  startPrivateThread,
+  startPublicThread,
+} from "./bookmarkData/comments/threadInfo";
+
+export const setCommentsHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  console.log("event", event);
+  const Bucket: string = process.env.BUCKET!;
+  const body = event.body;
+  const comment: Comment[] = JSON.parse(body!);
+  const user = getUserFromApiEvent(event);
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (comment.length == 0 || !userDetails) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  for (let c of comment) {
+    const Key = c.threadId + "/" + c.uid;
+
+    let rez: AWSJsonResponse | null = null;
+    if (c.status == "pendingPost") {
+      //for new post we have to get the info from the current user
+      c.user = user;
+      c.displayname = userDetails!.displayname;
+      rez = await setPendingComment(c, Bucket, Key);
+    }
+    if (c.status == "pendingUpdate") {
+      c.status = "posted";
+      if (user != c.user) {
+        return WRONG_USER_RESPONSE;
+      }
+      rez = await updateComment(c, Bucket, Key);
+    }
+    if (c.status == "pendingDeletion") {
+      if (user != c.user) {
+        return WRONG_USER_RESPONSE;
+      }
+      c.status = "deleted";
+      rez = await updateComment(c, Bucket, Key);
+    }
+    if (c.status == "pendingIgnore") {
+      c.status = "posted"; //may be visible for others
+      await ignoreCommentForUser(user, c);
+      rez = await updateComment(c, Bucket, Key);
+    }
+
+    if (c.status == "pendingFlagUser") {
+      c.status = "posted";
+      await ignoreCommentUser(user, c);
+      rez = await updateComment(c, Bucket, Key);
+    }
+    if (rez && rez!.statusCode == 500) {
+      console.log(`Error when invocating for ${c.uid},${rez.body}`);
+      return rez;
+    }
+  }
+
+  return {
+    body: JSON.stringify({ message: "Successful lambda invocation" }),
+    statusCode: 200,
+  };
+};
+
+export const getCommentsHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const Bucket: string = process.env.BUCKET!;
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  const comments = await getComments(Bucket, url, user);
+  return { body: JSON.stringify(comments), statusCode: 200 };
+};
+
+export const isWebSiteIgnoredHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  const res = await isWebsiteIgnored(user, url);
+  return { body: JSON.stringify(res), statusCode: 200 };
+};
+
+export const ignoreWebSiteHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Empty input" }),
+      statusCode: 500,
+    };
+  }
+  await ignoreWebsite(user, url);
+  return { body: JSON.stringify("ok"), statusCode: 200 };
+};
+
+export const startThreadHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Missing url" }),
+      statusCode: 500,
+    };
+  }
+  const privateThread = qryParams["private"];
+  const threadName = qryParams["threadName"];
+  const threadDescription = qryParams["threadDescription"];
+  if (!privateThread) {
+    const threadId = await startPublicThread(user, url);
+    return { body: JSON.stringify(threadId), statusCode: 200 };
+  }
+  if (!threadName) {
+    return {
+      body: JSON.stringify({
+        message: "Missing Thread name for private thread",
+      }),
+      statusCode: 500,
+    };
+  }
+  const threadId = await startPrivateThread(
+    user,
+    url,
+    threadName,
+    threadDescription
+  );
+  return { body: JSON.stringify(threadId), statusCode: 200 };
+};
+
+export const getThreadsHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const threads = await getListOfThreadForUser(user);
+  return {
+    body: JSON.stringify(threads),
+    statusCode: 200,
+  };
+};

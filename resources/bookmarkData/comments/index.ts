@@ -2,8 +2,8 @@ import {
   GetObjectCommand,
   GetObjectCommandOutput,
   ListObjectsV2Command,
-  S3Client,
   PutObjectCommand,
+  S3Client,
 } from "@aws-sdk/client-s3";
 import { Comment } from "../external-types";
 import {
@@ -13,16 +13,6 @@ import {
   ignoreUser,
 } from "../ignore";
 import { AWSJsonResponse } from "../types";
-import {
-  APIGatewayProxyEventQueryStringParameters,
-  APIGatewayProxyEventV2WithJWTAuthorizer,
-  APIGatewayProxyResultV2,
-} from "aws-lambda";
-import {
-  getUserDetailsFromApiEvent,
-  getUserFromApiEvent,
-  WRONG_USER_RESPONSE,
-} from "../userDetails";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
@@ -135,82 +125,3 @@ export async function setPendingComment(
   return await updateComment(c, Bucket, Key);
 }
 
-export const getCommentsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
-): Promise<APIGatewayProxyResultV2> => {
-  const user = getUserFromApiEvent(event);
-  const Bucket: string = process.env.BUCKET!;
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
-  const url = qryParams["url"];
-  if (!url) {
-    return {
-      body: JSON.stringify({ message: "Empty input" }),
-      statusCode: 500,
-    };
-  }
-  const comments = await getComments(Bucket, url, user);
-  return { body: JSON.stringify(comments), statusCode: 200 };
-};
-
-export const setCommentsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
-): Promise<APIGatewayProxyResultV2> => {
-  console.log("event", event);
-  const Bucket: string = process.env.BUCKET!;
-  const body = event.body;
-  const comment: Comment[] = JSON.parse(body!);
-  const user = getUserFromApiEvent(event);
-  const userDetails = await getUserDetailsFromApiEvent(event);
-  if (comment.length == 0 || !userDetails) {
-    return {
-      body: JSON.stringify({ message: "Empty input" }),
-      statusCode: 500,
-    };
-  }
-  for (let c of comment) {
-    const Key = c.threadId + "/" + c.uid;
-
-    let rez: AWSJsonResponse | null = null;
-    if (c.status == "pendingPost") {
-      //for new post we have to get the info from the current user
-      c.user = user;
-      c.displayname = userDetails!.displayname;
-      rez = await setPendingComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingUpdate") {
-      c.status = "posted";
-      if (user != c.user) {
-        return WRONG_USER_RESPONSE;
-      }
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingDeletion") {
-      if (user != c.user) {
-        return WRONG_USER_RESPONSE;
-      }
-      c.status = "deleted";
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingIgnore") {
-      c.status = "posted"; //may be visible for others
-      await ignoreCommentForUser(user, c);
-      rez = await updateComment(c, Bucket, Key);
-    }
-
-    if (c.status == "pendingFlagUser") {
-      c.status = "posted";
-      await ignoreCommentUser(user, c);
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (rez && rez!.statusCode == 500) {
-      console.log(`Error when invocating for ${c.uid},${rez.body}`);
-      return rez;
-    }
-  }
-
-  return {
-    body: JSON.stringify({ message: "Successful lambda invocation" }),
-    statusCode: 200,
-  };
-};

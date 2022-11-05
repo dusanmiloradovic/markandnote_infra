@@ -75,7 +75,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
       handler: "setCommentsHandler",
-      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -100,7 +100,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
       handler: "getCommentsHandler",
-      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -125,7 +125,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
       handler: "ignoreWebSiteHandler",
-      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -141,7 +141,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
       handler: "isWebSiteIgnoredHandler",
-      entry: path.join(__dirname, `/../resources/bookmarkData/index.ts`),
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -152,6 +152,52 @@ export class AppStack extends Stack {
     });
 
     ignoredWebsites.grantReadData(isWebsiteIgnoredF);
+
+    const startThreadF = new NodejsFunction(this, "StartThread", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "startThreadHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+      },
+    });
+    tagThreadTable.grantReadWriteData(startThreadF);
+    threadAccessTable.grantReadWriteData(startThreadF);
+
+    const getThreadsF = new NodejsFunction(this, "GetThreads", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "getThreadsHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+      },
+    });
+    tagThreadTable.grantReadData(getThreadsF);
+    threadAccessTable.grantReadData(getThreadsF);
+
+    const startThreadIntegration = new HttpLambdaIntegration(
+      "startThreadF",
+      startThreadF
+    );
+
+    const getThreadsIntegration = new HttpLambdaIntegration(
+      "getThreadsF",
+      getThreadsF
+    );
 
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
       "setBookmarkDataF",
@@ -199,6 +245,20 @@ export class AppStack extends Stack {
       path: "/ignore-website",
       methods: [HttpMethod.POST],
       integration: ignoreWebsiteIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/start-thread",
+      methods: [HttpMethod.POST],
+      integration: startThreadIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/get-threads",
+      methods: [HttpMethod.GET],
+      integration: getThreadsIntegration,
       authorizer,
     });
   }
