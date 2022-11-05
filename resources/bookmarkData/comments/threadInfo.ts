@@ -46,7 +46,7 @@ async function putThreadInfo(
 type ISODateTime = string;
 
 export interface ThreadInfo {
-  threadName:string;
+  threadName: string;
   description?: string;
   started: ISODateTime;
   owner: string;
@@ -56,10 +56,10 @@ export async function startPublicThread(
   user: string,
   url: string
 ): Promise<string> {
-  const threadInfo:ThreadInfo={
-    owner:user,
-    started:new Date().toISOString(),
-    threadName:"public"
+  const threadInfo: ThreadInfo = {
+    owner: user,
+    started: new Date().toISOString(),
+    threadName: "public",
   };
   let threadId = +hash(url) + "_public";
   const queryCommand: QueryCommand = new QueryCommand({
@@ -87,11 +87,11 @@ export async function startPrivateThread(
 ): Promise<string> {
   // TODO see if the user has privileges to start the private thread
 
-  const threadInfo:ThreadInfo={
-    owner:user,
-    started:new Date().toISOString(),
-    threadName:threadName,
-    description:threadDescription
+  const threadInfo: ThreadInfo = {
+    owner: user,
+    started: new Date().toISOString(),
+    threadName: threadName,
+    description: threadDescription,
   };
   const threadId = hash(url) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
@@ -187,4 +187,25 @@ export async function getListOfThreadForUser(
     return [];
   }
   return await extractThreadInfo(output);
+}
+
+export async function getPublicThreadAndStartIfNotExists(
+  user: string,
+  url: string
+): Promise<string> {
+  // for public threads there is no need to allow the user to access, anyone can access and comment
+  // we have upon first call to this function to insert an item into table ThreadAccess
+  // so next time it will come, and it will come with get list of threads lambda
+  // For the public thread the key is always hash(url)+"_public"\
+  const data: GetCommandOutput = await ddbDocClient.send(
+    new GetCommand({
+      TableName: tagThreadTable,
+      Key: { threadId: hash(url) + "_public", url },
+    })
+  );
+  if (data.Item) {
+    await addUserToAThread(user,url, hash(url)+"_public");
+    return data.Item.threadId;
+  }
+  return await startPublicThread(user, url);
 }

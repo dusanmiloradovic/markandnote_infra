@@ -20,6 +20,7 @@ import {
 import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
   getListOfThreadForUser,
+  getPublicThreadAndStartIfNotExists,
   startPrivateThread,
   startPublicThread,
 } from "./bookmarkData/comments/threadInfo";
@@ -183,5 +184,25 @@ export const getThreadsHandler = async (
   return {
     body: JSON.stringify(threads),
     statusCode: 200,
+  };
+};
+
+export const getPublicThreadAndStartIfNotExistsHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({ message: "Missing url" }),
+      statusCode: 500,
+    };
+  }
+  const threadId = await getPublicThreadAndStartIfNotExists(user, url);
+  return {
+    statusCode: 200,
+    body: threadId,
   };
 };

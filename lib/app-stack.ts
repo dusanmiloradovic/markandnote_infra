@@ -189,6 +189,28 @@ export class AppStack extends Stack {
     tagThreadTable.grantReadData(getThreadsF);
     threadAccessTable.grantReadData(getThreadsF);
 
+    const getPublicThreadAndStartIfNotExistsF = new NodejsFunction(
+      this,
+      "getPublicThreadAndStartIfNotExists",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "getPublicThreadAndStartIfNotExistsHandler",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          TAG_THREAD_TABLE: tagThreadTable.tableName,
+          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        },
+      }
+    );
+    tagThreadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
+    threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
+
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
       startThreadF
@@ -217,6 +239,12 @@ export class AppStack extends Stack {
       "isWebsiteIgnoredF",
       isWebsiteIgnoredF
     );
+
+    const getPublicThreadAndStartIfNotExistsIntegration =
+      new HttpLambdaIntegration(
+        "getPublicThreadAndStartIfNotExistsF",
+        getPublicThreadAndStartIfNotExistsF
+      );
 
     const httpApi = new HttpApi(this, "HttpApi");
 
@@ -259,6 +287,13 @@ export class AppStack extends Stack {
       path: "/get-threads",
       methods: [HttpMethod.GET],
       integration: getThreadsIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/get-public-thread-and-start-if-not-exists",
+      methods: [HttpMethod.GET],
+      integration: getPublicThreadAndStartIfNotExistsIntegration,
       authorizer,
     });
   }
