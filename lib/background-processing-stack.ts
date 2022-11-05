@@ -7,13 +7,13 @@ import {
   Duration,
   RemovalPolicy,
   Stack,
-  StackProps
+  StackProps,
 } from "aws-cdk-lib";
-import {Construct} from "constructs";
-import {IBucket} from "aws-cdk-lib/aws-s3/lib/bucket";
-import {ViewerProtocolPolicy} from "aws-cdk-lib/aws-cloudfront";
-import {readFileSync} from "fs";
-import {Effect, PolicyDocument, PolicyStatement} from "aws-cdk-lib/aws-iam";
+import { Construct } from "constructs";
+import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
+import { ViewerProtocolPolicy } from "aws-cdk-lib/aws-cloudfront";
+import { readFileSync } from "fs";
+import { Effect, PolicyDocument, PolicyStatement } from "aws-cdk-lib/aws-iam";
 
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -29,106 +29,141 @@ export class BackgroundProcessingStack extends Stack {
     });
 
     const cloudfrontOAI = new cloudfront.OriginAccessIdentity(
-      this, 'CloudFrontOriginAccessIdentity');
-    bucket.addToResourcePolicy(new iam.PolicyStatement({
-      actions: ['s3:GetObject'],
-      resources: [bucket.arnForObjects('*')],
-      principals: [new iam.CanonicalUserPrincipal(cloudfrontOAI.cloudFrontOriginAccessIdentityS3CanonicalUserId)],
-    }));
+      this,
+      "CloudFrontOriginAccessIdentity"
+    );
+    bucket.addToResourcePolicy(
+      new iam.PolicyStatement({
+        actions: ["s3:GetObject"],
+        resources: [bucket.arnForObjects("*")],
+        principals: [
+          new iam.CanonicalUserPrincipal(
+            cloudfrontOAI.cloudFrontOriginAccessIdentityS3CanonicalUserId
+          ),
+        ],
+      })
+    );
 
-    const responseHeaderPolicy = new cloudfront.ResponseHeadersPolicy(this, 'SecurityHeadersResponseHeaderPolicy', {
-      comment: 'Security headers response header policy',
-      securityHeadersBehavior: {
-        contentSecurityPolicy: {
-          override: true,
-          contentSecurityPolicy: "default-src 'self'"
+    const responseHeaderPolicy = new cloudfront.ResponseHeadersPolicy(
+      this,
+      "SecurityHeadersResponseHeaderPolicy",
+      {
+        comment: "Security headers response header policy",
+        securityHeadersBehavior: {
+          contentSecurityPolicy: {
+            override: true,
+            contentSecurityPolicy: "default-src 'self'",
+          },
+          strictTransportSecurity: {
+            override: true,
+            accessControlMaxAge: Duration.days(2 * 365),
+            includeSubdomains: true,
+            preload: true,
+          },
+          contentTypeOptions: {
+            override: true,
+          },
+          referrerPolicy: {
+            override: true,
+            referrerPolicy:
+              cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          },
+          xssProtection: {
+            override: true,
+            protection: true,
+            modeBlock: true,
+          },
+          // frameOptions: {
+          //   override: true,
+          //   frameOption: cloudfront.HeadersFrameOption.DENY
+          // } // think more, maybe frame from the site itself
         },
-        strictTransportSecurity: {
-          override: true,
-          accessControlMaxAge: Duration.days(2 * 365),
-          includeSubdomains: true,
-          preload: true
-        },
-        contentTypeOptions: {
-          override: true
-        },
-        referrerPolicy: {
-          override: true,
-          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN
-        },
-        xssProtection: {
-          override: true,
-          protection: true,
-          modeBlock: true
-        },
-        // frameOptions: {
-        //   override: true,
-        //   frameOption: cloudfront.HeadersFrameOption.DENY
-        // } // think more, maybe frame from the site itself
       }
-    });
+    );
 
-    const cloudfrontDistribution = new cloudfront.Distribution(this, 'CloudFrontDistribution', {
-      defaultRootObject: 'index.html',
-      defaultBehavior: {
-        origin: new origins.S3Origin(bucket, {
-          originAccessIdentity: cloudfrontOAI
-        }),
-        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        responseHeadersPolicy: responseHeaderPolicy
-      },
-    });
+    const cloudfrontDistribution = new cloudfront.Distribution(
+      this,
+      "CloudFrontDistribution",
+      {
+        defaultRootObject: "index.html",
+        defaultBehavior: {
+          origin: new origins.S3Origin(bucket, {
+            originAccessIdentity: cloudfrontOAI,
+          }),
+          viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          responseHeadersPolicy: responseHeaderPolicy,
+        },
+      }
+    );
 
     const vpc = new ec2.Vpc(this, "pages-processing-vpc", {
       cidr: "10.0.0.0/16",
       natGateways: 0,
       subnetConfiguration: [
-        {name: "public", cidrMask: 24, subnetType: ec2.SubnetType.PUBLIC}
-      ]
+        { name: "public", cidrMask: 24, subnetType: ec2.SubnetType.PUBLIC },
+      ],
     });
 
-    const backgroundProcessSG = new ec2.SecurityGroup(this, "pages-processing-sg", {
-      vpc,
-      allowAllOutbound: true
-    });
+    const backgroundProcessSG = new ec2.SecurityGroup(
+      this,
+      "pages-processing-sg",
+      {
+        vpc,
+        allowAllOutbound: true,
+      }
+    );
 
-    backgroundProcessSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(3000), "Allow test express server");
-    backgroundProcessSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(22), "Allow SSH");
+    backgroundProcessSG.addIngressRule(
+      ec2.Peer.anyIpv4(),
+      ec2.Port.tcp(3000),
+      "Allow test express server"
+    );
+    backgroundProcessSG.addIngressRule(
+      ec2.Peer.anyIpv4(),
+      ec2.Port.tcp(22),
+      "Allow SSH"
+    );
 
     const ec2PolicyDocument = new PolicyDocument({
       statements: [
         new PolicyStatement({
           resources: [`${bucket.bucketArn}/*`],
           actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-          effect: Effect.ALLOW
-        })
-      ]
+          effect: Effect.ALLOW,
+        }),
+      ],
     });
 
-    const backgroundProcessRole = new iam.Role(this, "background-process-role", {
-      assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
-      inlinePolicies: {s3Policy: ec2PolicyDocument}
-    });
+    const backgroundProcessRole = new iam.Role(
+      this,
+      "background-process-role",
+      {
+        assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
+        inlinePolicies: { s3Policy: ec2PolicyDocument },
+      }
+    );
 
+    const backgroudProcessingEc2Instance = new ec2.Instance(
+      this,
+      "background-processing-ec2-instance",
+      {
+        instanceName: `new-instance-${new Date().getMilliseconds()}`,
+        vpc,
+        securityGroup: backgroundProcessSG,
+        instanceType: ec2.InstanceType.of(
+          ec2.InstanceClass.T2,
+          ec2.InstanceSize.MICRO
+        ), //TODO change this in settings
+        role: backgroundProcessRole,
+        machineImage: ec2.MachineImage.latestAmazonLinux({
+          generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
+        }),
+        keyName: "background-processing",
+      }
+    );
 
-    const backgroudProcessingEc2Instance = new ec2.Instance(this, "background-processing-ec2-instance", {
-      instanceName:`new-instance-${new Date().getMilliseconds()}`,
-      vpc,
-      securityGroup: backgroundProcessSG,
-      instanceType: ec2.InstanceType.of(ec2.InstanceClass.T2, ec2.InstanceSize.MICRO), //TODO change this in settings
-      role: backgroundProcessRole,
-      machineImage: ec2.MachineImage.latestAmazonLinux({
-        generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
-      }),
-      keyName: "background-processing"
-    });
-
-    let userDataScript = readFileSync('./lib/user-data.sh', 'utf8');
-    // 👇 add the User Data script to the Instance
-    userDataScript =userDataScript.replace("${s3Bucket}",bucket.bucketName);
+    let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
+    userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
     backgroudProcessingEc2Instance.addUserData(userDataScript);
-
   }
-
-
 }

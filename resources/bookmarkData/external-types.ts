@@ -17,7 +17,7 @@ declare type CommentStatus =
 
 export interface Comment {
   uid: string;
-  url: string;
+  threadId: string;
   user: string;
   displayname: string;
   comment: string;

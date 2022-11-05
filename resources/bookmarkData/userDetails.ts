@@ -1,9 +1,9 @@
 import {
   AttributeType,
   CognitoIdentityProviderClient,
-  GetUserCommand
+  GetUserCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
-import {APIGatewayProxyEventV2WithJWTAuthorizer} from "aws-lambda";
+import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 
 export type UserDetails = {
   userid: string;
@@ -13,9 +13,11 @@ export type UserDetails = {
   sub: string;
 };
 
-export async function getUserDetails(accessToken: string): Promise<UserDetails> {
-  const cognito = new CognitoIdentityProviderClient({region: "us-east-1"});
-  const getUserCommand = new GetUserCommand({AccessToken: accessToken});
+export async function getUserDetails(
+  accessToken: string
+): Promise<UserDetails> {
+  const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
+  const getUserCommand = new GetUserCommand({ AccessToken: accessToken });
   const userOutput = await cognito.send(getUserCommand);
   const userAttributes: AttributeType[] = userOutput.UserAttributes!;
 
@@ -47,7 +49,7 @@ export async function getUserDetails(accessToken: string): Promise<UserDetails> 
       displayname = email;
     }
   }
-  return {userid, email, displayname, phonenumber, sub};
+  return { userid, email, displayname, phonenumber, sub };
 }
 
 export const WRONG_USER_RESPONSE = {

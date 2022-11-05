@@ -1,13 +1,28 @@
-import {GetObjectCommand, GetObjectCommandOutput, ListObjectsV2Command, S3Client,PutObjectCommand} from "@aws-sdk/client-s3";
-import {Comment} from "../external-types";
-import {getIgnoredComments, getIgnoredUsers, ignoreComment, ignoreUser} from "../ignore";
-import {AWSJsonResponse} from "../types";
+import {
+  GetObjectCommand,
+  GetObjectCommandOutput,
+  ListObjectsV2Command,
+  S3Client,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
+import { Comment } from "../external-types";
+import {
+  getIgnoredComments,
+  getIgnoredUsers,
+  ignoreComment,
+  ignoreUser,
+} from "../ignore";
+import { AWSJsonResponse } from "../types";
 import {
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyEventV2WithJWTAuthorizer,
-  APIGatewayProxyResultV2
+  APIGatewayProxyResultV2,
 } from "aws-lambda";
-import {getUserDetailsFromApiEvent, getUserFromApiEvent, WRONG_USER_RESPONSE} from "../userDetails";
+import {
+  getUserDetailsFromApiEvent,
+  getUserFromApiEvent,
+  WRONG_USER_RESPONSE,
+} from "../userDetails";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
@@ -96,9 +111,9 @@ export async function updateComment(
   let command = new PutObjectCommand(uploadParams);
   try {
     await s3.send(command);
-    return {body: JSON.stringify({message: "ok"}), statusCode: 200};
+    return { body: JSON.stringify({ message: "ok" }), statusCode: 200 };
   } catch (e) {
-    return {body: JSON.stringify({error: e}), statusCode: 500};
+    return { body: JSON.stringify({ error: e }), statusCode: 500 };
   }
 }
 
@@ -108,7 +123,7 @@ export async function ignoreCommentUser(user: string, c: Comment) {
 }
 
 export async function ignoreCommentForUser(user: string, c: Comment) {
-  await ignoreComment(user, c.url, c.uid);
+  await ignoreComment(user, c.threadId, c.uid);
 }
 
 export async function setPendingComment(
@@ -130,13 +145,14 @@ export const getCommentsHandler = async (
   const url = qryParams["url"];
   if (!url) {
     return {
-      body: JSON.stringify({message: "Empty input"}),
+      body: JSON.stringify({ message: "Empty input" }),
       statusCode: 500,
     };
   }
   const comments = await getComments(Bucket, url, user);
-  return {body: JSON.stringify(comments), statusCode: 200};
+  return { body: JSON.stringify(comments), statusCode: 200 };
 };
+
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
@@ -148,37 +164,18 @@ export const setCommentsHandler = async (
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (comment.length == 0 || !userDetails) {
     return {
-      body: JSON.stringify({message: "Empty input"}),
+      body: JSON.stringify({ message: "Empty input" }),
       statusCode: 500,
     };
   }
   for (let c of comment) {
-    let Key =
-      encodeURIComponent(c.url) +
-      "/" +
-      c.highligthedRange.start +
-      "_" +
-      c.highligthedRange.end +
-      "/" +
-      c.user +
-      "/" +
-      c.uid;
+    const Key = c.threadId + "/" + c.uid;
 
     let rez: AWSJsonResponse | null = null;
     if (c.status == "pendingPost") {
       //for new post we have to get the info from the current user
       c.user = user;
       c.displayname = userDetails!.displayname;
-      Key =
-        encodeURIComponent(c.url) +
-        "/" +
-        c.highligthedRange.start +
-        "_" +
-        c.highligthedRange.end +
-        "/" +
-        c.user +
-        "/" +
-        c.uid;
       rez = await setPendingComment(c, Bucket, Key);
     }
     if (c.status == "pendingUpdate") {
@@ -213,7 +210,7 @@ export const setCommentsHandler = async (
   }
 
   return {
-    body: JSON.stringify({message: "Successful lambda invocation"}),
+    body: JSON.stringify({ message: "Successful lambda invocation" }),
     statusCode: 200,
   };
 };
