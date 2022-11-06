@@ -33,13 +33,13 @@ function getStringFromResponse(
 
 async function getRelevantCommments(
   user: string,
-  url: string,
+  threadId: string,
   comments: Comment[]
 ): Promise<Comment[]> {
   let ret: Comment[] = [];
 
   const ignoredUsers = await getIgnoredUsers(user);
-  const ignoredComments = await getIgnoredComments(user, url);
+  const ignoredComments = await getIgnoredComments(user, threadId);
   for (let c of comments) {
     if (ignoredUsers.indexOf(c.user) != -1) {
       continue;
@@ -54,17 +54,17 @@ async function getRelevantCommments(
 
 export const getComments = async (
   Bucket: string,
-  url: string,
+  threadId: string,
   user: string
 ): Promise<Comment[]> => {
   let ret: Comment[] = [];
   let listCommand = new ListObjectsV2Command({
     Bucket,
-    Prefix: encodeURIComponent(url),
+    Prefix: threadId,
   });
   const s3Objects = await s3.send(listCommand);
   if (!s3Objects.Contents) {
-    console.error(`No objects returned for prefix ${url}`);
+    console.error(`No objects returned for prefix ${threadId}`);
     return ret;
   }
   let keys: string[] = [];
@@ -85,7 +85,7 @@ export const getComments = async (
     ret = [...ret, comment];
   }
 
-  return getRelevantCommments(user, url, ret);
+  return getRelevantCommments(user, threadId, ret);
 };
 
 export async function updateComment(

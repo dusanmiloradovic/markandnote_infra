@@ -95,14 +95,14 @@ export const getCommentsHandler = async (
   const Bucket: string = process.env.BUCKET!;
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
-  const url = qryParams["url"];
-  if (!url) {
+  const threadId = qryParams["threadId"];
+  if (!threadId) {
     return {
-      body: JSON.stringify({ message: "Empty input" }),
+      body: JSON.stringify({ message: "No threadId" }),
       statusCode: 500,
     };
   }
-  const comments = await getComments(Bucket, url, user);
+  const comments = await getComments(Bucket, threadId, user);
   return { body: JSON.stringify(comments), statusCode: 200 };
 };
 
