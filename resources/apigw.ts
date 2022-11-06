@@ -20,6 +20,7 @@ import {
 import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
   getListOfThreadForUser,
+  getListOfThreads,
   getPublicThreadAndStartIfNotExists,
   startPrivateThread,
   startPublicThread,
@@ -167,20 +168,25 @@ export const startThreadHandler = async (
       statusCode: 500,
     };
   }
-  const threadId = await startPrivateThread(
+  const threadInfo = await startPrivateThread(
     user,
     url,
     threadName,
     threadDescription
   );
-  return { body: JSON.stringify(threadId), statusCode: 200 };
+  return { body: JSON.stringify(threadInfo), statusCode: 200 };
 };
 
 export const getThreadsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const threads = await getListOfThreadForUser(user);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const url = qryParams["url"];
+  const threads = url
+    ? await getListOfThreads(user, url)
+    : await getListOfThreadForUser(user);
   return {
     body: JSON.stringify(threads),
     statusCode: 200,
