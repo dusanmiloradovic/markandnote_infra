@@ -159,6 +159,7 @@ export const startThreadHandler = async (
   const threadName = qryParams["threadName"];
   const threadDescription = qryParams["threadDescription"];
   if (!privateThread || privateThread==="false") {
+    console.log(`Starting the public thread with the user ${user} and url ${url}`);
     const threadId = await startPublicThread(user, url);
     return { body: JSON.stringify(threadId), statusCode: 200 };
   }
@@ -170,6 +171,7 @@ export const startThreadHandler = async (
       statusCode: 500,
     };
   }
+
   const threadInfo = await startPrivateThread(
     user,
     url,

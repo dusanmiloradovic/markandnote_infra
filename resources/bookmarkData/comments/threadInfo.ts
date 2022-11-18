@@ -46,42 +46,47 @@ async function putThreadInfo(
 type ISODateTime = string;
 
 export interface ThreadInfo {
-  url:string;
+  url: string;
   threadName: string;
   description?: string;
   started: ISODateTime;
   owner: string;
-  threadId:string;
+  threadId: string;
 }
 
 export async function startPublicThread(
   user: string,
   url: string
 ): Promise<ThreadInfo> {
+  try {
+    let threadId = +hash(url) + "_public";
+    const queryCommand: QueryCommand = new QueryCommand({
+      TableName: tagThreadTable,
+      KeyConditionExpression: "url = :url",
+      ExpressionAttributeValues: { ":url": url, ":threadId": threadId },
+    });
+    let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
+    if (output.Items?.length !== 0) {
+      //if no output, can create the public
+      // in the future think about the scenario of creating two public threads
+      throw Error(`Public thread already exists for this url`);
+    }
+    const threadInfo: ThreadInfo = {
+      owner: user,
+      url,
+      started: new Date().toISOString(),
+      threadName: "public",
+      threadId,
+    };
 
-  let threadId = +hash(url) + "_public";
-  const queryCommand: QueryCommand = new QueryCommand({
-    TableName: tagThreadTable,
-    KeyConditionExpression: "url = :url",
-    ExpressionAttributeValues: { ":url": url, ":threadId": threadId },
-  });
-  let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
-  if (output.Items?.length !== 0) {
-    //if no output, can create the public
-    // in the future think about the scenario of creating two public threads
-    throw Error(`Public thread already exists for this url`);
+    await putThreadInfo(url, threadId, user, threadInfo);
+
+    return threadInfo;
+  } catch (e) {
+    console.log("got the exception while starting the public thread  ");
+    console.log(e);
+    throw e;
   }
-  const threadInfo: ThreadInfo = {
-    owner: user,
-    url,
-    started: new Date().toISOString(),
-    threadName: "public",
-    threadId,
-  };
-
-  await putThreadInfo(url, threadId, user, threadInfo);
-
-  return threadInfo;
 }
 
 export async function startPrivateThread(
@@ -91,7 +96,6 @@ export async function startPrivateThread(
   threadDescription?: string
 ): Promise<ThreadInfo> {
   // TODO see if the user has privileges to start the private thread
-
 
   const threadId = hash(url) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
@@ -111,7 +115,7 @@ export async function startPrivateThread(
     started: new Date().toISOString(),
     threadName: threadName,
     description: threadDescription,
-    threadId
+    threadId,
   };
   await putThreadInfo(url, threadId, user, threadInfo);
   return threadInfo;
@@ -212,7 +216,7 @@ export async function getPublicThreadAndStartIfNotExists(
     })
   );
   if (data.Item) {
-    await addUserToAThread(user,url, hash(url)+"_public");
+    await addUserToAThread(user, url, hash(url) + "_public");
     return data.Item.threadId;
   }
   return await startPublicThread(user, url);
