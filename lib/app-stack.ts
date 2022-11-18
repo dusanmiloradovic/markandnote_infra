@@ -61,7 +61,7 @@ export class AppStack extends Stack {
     });
 
     const tagThreadTable = new dynamodb.Table(this, "TagThreadTable", {
-      partitionKey: { name: "url", type: dynamodb.AttributeType.STRING },
+      partitionKey: { name: "siteurl", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
     });
 

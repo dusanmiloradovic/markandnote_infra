@@ -24,7 +24,7 @@ async function putThreadInfo(
     new PutCommand({
       TableName: tagThreadTable,
       Item: {
-        url,
+        siteurl:url,
         threadId,
         created: user,
         threadInfo,
@@ -46,7 +46,7 @@ async function putThreadInfo(
 type ISODateTime = string;
 
 export interface ThreadInfo {
-  url: string;
+  siteurl: string;
   threadName: string;
   description?: string;
   started: ISODateTime;
@@ -56,14 +56,14 @@ export interface ThreadInfo {
 
 export async function startPublicThread(
   user: string,
-  url: string
+  siteurl: string
 ): Promise<ThreadInfo> {
   try {
-    let threadId = +hash(url) + "_public";
+    let threadId = +hash(siteurl) + "_public";
     const queryCommand: QueryCommand = new QueryCommand({
       TableName: tagThreadTable,
-      KeyConditionExpression: "url = :url",
-      ExpressionAttributeValues: { ":url": url, ":threadId": threadId },
+      KeyConditionExpression: "siteurl = :url",
+      ExpressionAttributeValues: { ":siteurl": siteurl, ":threadId": threadId },
     });
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
     if (output.Items?.length !== 0) {
@@ -73,13 +73,13 @@ export async function startPublicThread(
     }
     const threadInfo: ThreadInfo = {
       owner: user,
-      url,
+      siteurl,
       started: new Date().toISOString(),
       threadName: "public",
       threadId,
     };
 
-    await putThreadInfo(url, threadId, user, threadInfo);
+    await putThreadInfo(siteurl, threadId, user, threadInfo);
 
     return threadInfo;
   } catch (e) {
@@ -91,17 +91,17 @@ export async function startPublicThread(
 
 export async function startPrivateThread(
   user: string,
-  url: string,
+  siteurl: string,
   threadName: string,
   threadDescription?: string
 ): Promise<ThreadInfo> {
   // TODO see if the user has privileges to start the private thread
 
-  const threadId = hash(url) + "_" + threadName; //thread names unique for url, not globally
+  const threadId = hash(siteurl) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
-    KeyConditionExpression: "url = :url and threadId=:threadId",
-    ExpressionAttributeValues: { ":url": url, ":threadId": threadId },
+    KeyConditionExpression: "siteurl = :url and threadId=:threadId",
+    ExpressionAttributeValues: { ":siteurl": siteurl, ":threadId": threadId },
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (output.Items?.length !== 0) {
@@ -111,19 +111,19 @@ export async function startPrivateThread(
   }
   const threadInfo: ThreadInfo = {
     owner: user,
-    url,
+    siteurl,
     started: new Date().toISOString(),
     threadName: threadName,
     description: threadDescription,
     threadId,
   };
-  await putThreadInfo(url, threadId, user, threadInfo);
+  await putThreadInfo(siteurl, threadId, user, threadInfo);
   return threadInfo;
 }
 
 export async function addUserToAThread(
   user: string,
-  url: string,
+  siteurl: string,
   threadId: string
 ) {
   // When the user opens a plugin for a certain page (for example, he highlights something on the page, or highlights and click comment)
@@ -138,7 +138,7 @@ export async function addUserToAThread(
     Item: {
       user,
       threadId,
-      url,
+      siteurl,
     },
   };
 
@@ -167,14 +167,14 @@ async function extractThreadInfo(
 
 export async function getListOfThreads(
   user: string,
-  url: string
+  siteurl: string
 ): Promise<ThreadInfo[]> {
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
     KeyConditionExpression: "user = :user",
     ExpressionAttributeValues: { ":user": user },
     ExpressionAttributeNames: { "#threadId": "threadId" },
-    FilterExpression: `begins_with (#threadId,${hash(url)})`,
+    FilterExpression: `begins_with (#threadId,${hash(siteurl)})`,
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {
@@ -203,7 +203,7 @@ export async function getListOfThreadForUser(
 
 export async function getPublicThreadAndStartIfNotExists(
   user: string,
-  url: string
+  siteurl: string
 ): Promise<ThreadInfo> {
   // for public threads there is no need to allow the user to access, anyone can access and comment
   // we have upon first call to this function to insert an item into table ThreadAccess
@@ -212,12 +212,12 @@ export async function getPublicThreadAndStartIfNotExists(
   const data: GetCommandOutput = await ddbDocClient.send(
     new GetCommand({
       TableName: tagThreadTable,
-      Key: { threadId: hash(url) + "_public", url },
+      Key: { threadId: hash(siteurl) + "_public", siteurl },
     })
   );
   if (data.Item) {
-    await addUserToAThread(user, url, hash(url) + "_public");
+    await addUserToAThread(user, siteurl, hash(siteurl) + "_public");
     return data.Item.threadId;
   }
-  return await startPublicThread(user, url);
+  return await startPublicThread(user, siteurl);
 }
