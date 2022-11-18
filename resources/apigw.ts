@@ -147,16 +147,18 @@ export const startThreadHandler = async (
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const url = qryParams["url"];
-  if (!url) {
+  if (!url || url==="undefined") {
     return {
       body: JSON.stringify({ message: "Missing url" }),
       statusCode: 500,
     };
   }
+  console.log("The query params for startThreadHandler");
+  console.log(qryParams);
   const privateThread = qryParams["private"];
   const threadName = qryParams["threadName"];
   const threadDescription = qryParams["threadDescription"];
-  if (!privateThread) {
+  if (!privateThread || privateThread==="false") {
     const threadId = await startPublicThread(user, url);
     return { body: JSON.stringify(threadId), statusCode: 200 };
   }
