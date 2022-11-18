@@ -62,8 +62,8 @@ export async function startPublicThread(
     let threadId = +hash(siteurl) + "_public";
     const queryCommand: QueryCommand = new QueryCommand({
       TableName: tagThreadTable,
-      KeyConditionExpression: "siteurl = :url",
-      ExpressionAttributeValues: { ":siteurl": siteurl, ":threadId": threadId },
+      KeyConditionExpression: "siteurl = :siteurl",
+      ExpressionAttributeValues: { ":siteurl": siteurl},
     });
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
     if (output.Items?.length !== 0) {
@@ -100,7 +100,7 @@ export async function startPrivateThread(
   const threadId = hash(siteurl) + "_" + threadName; //thread names unique for url, not globally
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
-    KeyConditionExpression: "siteurl = :url and threadId=:threadId",
+    KeyConditionExpression: "siteurl = :siteurl and threadId=:threadId",
     ExpressionAttributeValues: { ":siteurl": siteurl, ":threadId": threadId },
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
