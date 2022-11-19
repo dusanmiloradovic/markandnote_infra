@@ -168,25 +168,57 @@ async function extractThreadInfo(
   );
 }
 
+async function hasAccessToThread(user:string,threadId:string):Promise<boolean>{
+  const getCommandInput:GetCommandInput={
+    TableName:threadAccessTable,
+    Key:{
+      user,
+      threadId,
+    }
+  };
+
+  const getCommand:GetCommand=new GetCommand(getCommandInput);
+  const output=await ddbDocClient.send(getCommand);
+  if (output && output.Item){
+    return true;
+  }
+  return false;
+}
+
 export async function getListOfThreads(
   user: string,
   siteurl: string
 ): Promise<ThreadInfo[]> {
   const queryCommand: QueryCommand = new QueryCommand({
-    TableName: threadAccessTable,
-    KeyConditionExpression: "#user = :user",
+    TableName: tagThreadTable,
+    KeyConditionExpression: "siteurl = :siteurl",
     ExpressionAttributeValues: {
-      ":user": user,
-      ":threadStartsWith": `${hash(siteurl)}`,
+      ":siteurl":siteurl,
     },
-    ExpressionAttributeNames: { "#threadId": "threadId", "#user": "user" },
-    FilterExpression: "begins_with (#threadId,:threadStartsWith)",
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
+
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
-  return await extractThreadInfo(output);
+  let ret:ThreadInfo[]=[];
+  //
+  //return await extractThreadInfo(output);
+  for (const item of output.Items){
+    const threadId:string=item.threadId;
+    let access=await hasAccessToThread(user,threadId);
+    if (threadId.endsWith("_public")){
+      console.log("Granting the access to the public thread to the user");
+      await addUserToAThread(user, siteurl, threadId);
+      access=true;
+    }
+    if (!access){
+      continue;
+    }
+    ret = [...ret,item.threadInfo];
+  }
+  return ret;
+
 }
 
 export async function getListOfThreadForUser(
