@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
-import { PutItemCommandOutput } from "@aws-sdk/client-dynamodb";
+
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -66,9 +66,13 @@ export async function startPublicThread(
       ExpressionAttributeValues: { ":siteurl": siteurl},
     });
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
-    if (output.Items?.length !== 0) {
+    if (output.Items && output.Items.length !== 0) {
       //if no output, can create the public
       // in the future think about the scenario of creating two public threads
+      console.log("The items that already exist for this url");
+      for (const i of output.Items){
+        console.log(i);
+      }
       throw Error(`Public thread already exists for this url`);
     }
     const threadInfo: ThreadInfo = {
@@ -171,9 +175,9 @@ export async function getListOfThreads(
 ): Promise<ThreadInfo[]> {
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
-    KeyConditionExpression: "user = :user",
+    KeyConditionExpression: "#user = :user",
     ExpressionAttributeValues: { ":user": user },
-    ExpressionAttributeNames: { "#threadId": "threadId" },
+    ExpressionAttributeNames: { "#threadId": "threadId","#user":"user" },
     FilterExpression: `begins_with (#threadId,${hash(siteurl)})`,
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
@@ -191,8 +195,9 @@ export async function getListOfThreadForUser(
 
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
-    KeyConditionExpression: "user = :user",
+    KeyConditionExpression: "#user = :user",
     ExpressionAttributeValues: { ":user": user },
+    ExpressionAttributeNames:{"#user":"user"},
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {
