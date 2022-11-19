@@ -10,7 +10,6 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
 
-
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
 
@@ -24,7 +23,7 @@ async function putThreadInfo(
     new PutCommand({
       TableName: tagThreadTable,
       Item: {
-        siteurl:url,
+        siteurl: url,
         threadId,
         created: user,
         threadInfo,
@@ -63,14 +62,14 @@ export async function startPublicThread(
     const queryCommand: QueryCommand = new QueryCommand({
       TableName: tagThreadTable,
       KeyConditionExpression: "siteurl = :siteurl",
-      ExpressionAttributeValues: { ":siteurl": siteurl},
+      ExpressionAttributeValues: { ":siteurl": siteurl },
     });
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
     if (output.Items && output.Items.length !== 0) {
       //if no output, can create the public
       // in the future think about the scenario of creating two public threads
       console.log("The items that already exist for this url");
-      for (const i of output.Items){
+      for (const i of output.Items) {
         console.log(i);
       }
       throw Error(`Public thread already exists for this url`);
@@ -176,9 +175,12 @@ export async function getListOfThreads(
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
     KeyConditionExpression: "#user = :user",
-    ExpressionAttributeValues: { ":user": user },
-    ExpressionAttributeNames: { "#threadId": "threadId","#user":"user" },
-    FilterExpression: `begins_with (#threadId,${hash(siteurl)})`,
+    ExpressionAttributeValues: {
+      ":user": user,
+      ":threadStartsWith": `${hash(siteurl)}`,
+    },
+    ExpressionAttributeNames: { "#threadId": "threadId", "#user": "user" },
+    FilterExpression: "begins_with (#threadId,:threadStartsWith)",
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {
@@ -197,7 +199,7 @@ export async function getListOfThreadForUser(
     TableName: threadAccessTable,
     KeyConditionExpression: "#user = :user",
     ExpressionAttributeValues: { ":user": user },
-    ExpressionAttributeNames:{"#user":"user"},
+    ExpressionAttributeNames: { "#user": "user" },
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {
