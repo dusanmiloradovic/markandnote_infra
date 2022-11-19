@@ -202,14 +202,15 @@ export async function getListOfThreads(
     return [];
   }
   let ret:ThreadInfo[]=[];
-  //
-  //return await extractThreadInfo(output);
+
   for (const item of output.Items){
     const threadId:string=item.threadId;
     let access=await hasAccessToThread(user,threadId);
     if (threadId.endsWith("_public")){
       console.log("Granting the access to the public thread to the user");
-      await addUserToAThread(user, siteurl, threadId);
+      if (!access){
+        await addUserToAThread(user, siteurl, threadId);
+      }
       access=true;
     }
     if (!access){

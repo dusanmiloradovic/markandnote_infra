@@ -188,6 +188,7 @@ export class AppStack extends Stack {
     });
     tagThreadTable.grantReadData(getThreadsF);
     threadAccessTable.grantReadData(getThreadsF);
+    threadAccessTable.grantWriteData(getThreadsF);
 
     const getPublicThreadAndStartIfNotExistsF = new NodejsFunction(
       this,
