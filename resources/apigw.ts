@@ -29,81 +29,92 @@ import {
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
-  console.log("event", event);
-  const Bucket: string = process.env.BUCKET!;
-  const body = event.body;
-  const comment: Comment[] = JSON.parse(body!);
-  const user = getUserFromApiEvent(event);
-  const userDetails = await getUserDetailsFromApiEvent(event);
-  if (comment.length == 0 || !userDetails) {
+  try {
+    console.log("event", event);
+    const Bucket: string = process.env.BUCKET!;
+    const body = event.body;
+    const comment: Comment[] = JSON.parse(body!);
+    const user = getUserFromApiEvent(event);
+    const userDetails = await getUserDetailsFromApiEvent(event);
+    if (comment.length == 0 || !userDetails) {
+      return {
+        body: JSON.stringify({message: "Empty input"}),
+        statusCode: 500,
+      };
+    }
+    for (let c of comment) {
+      const Key = c.threadId + "/" + c.uid;
+
+      let rez: AWSJsonResponse | null = null;
+      if (c.status == "pendingPost") {
+        //for new post we have to get the info from the current user
+        c.user = user;
+        c.displayname = userDetails!.displayname;
+        rez = await setPendingComment(c, Bucket, Key);
+      }
+      if (c.status == "pendingUpdate") {
+        c.status = "posted";
+        if (user != c.user) {
+          return WRONG_USER_RESPONSE;
+        }
+        rez = await updateComment(c, Bucket, Key);
+      }
+      if (c.status == "pendingDeletion") {
+        if (user != c.user) {
+          return WRONG_USER_RESPONSE;
+        }
+        c.status = "deleted";
+        rez = await updateComment(c, Bucket, Key);
+      }
+      if (c.status == "pendingIgnore") {
+        c.status = "posted"; //may be visible for others
+        await ignoreCommentForUser(user, c);
+        rez = await updateComment(c, Bucket, Key);
+      }
+
+      if (c.status == "pendingFlagUser") {
+        c.status = "posted";
+        await ignoreCommentUser(user, c);
+        rez = await updateComment(c, Bucket, Key);
+      }
+      if (rez && rez!.statusCode == 500) {
+        console.log(`Error when invocating for ${c.uid},${rez.body}`);
+        return rez;
+      }
+    }
+
     return {
-      body: JSON.stringify({ message: "Empty input" }),
-      statusCode: 500,
+      body: JSON.stringify({message: "Successful lambda invocation"}),
+      statusCode: 200,
+    };
+  } catch (e) {
+    return {
+      body:e.message,
+      statusCode:500
     };
   }
-  for (let c of comment) {
-    const Key = c.threadId + "/" + c.uid;
-
-    let rez: AWSJsonResponse | null = null;
-    if (c.status == "pendingPost") {
-      //for new post we have to get the info from the current user
-      c.user = user;
-      c.displayname = userDetails!.displayname;
-      rez = await setPendingComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingUpdate") {
-      c.status = "posted";
-      if (user != c.user) {
-        return WRONG_USER_RESPONSE;
-      }
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingDeletion") {
-      if (user != c.user) {
-        return WRONG_USER_RESPONSE;
-      }
-      c.status = "deleted";
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (c.status == "pendingIgnore") {
-      c.status = "posted"; //may be visible for others
-      await ignoreCommentForUser(user, c);
-      rez = await updateComment(c, Bucket, Key);
-    }
-
-    if (c.status == "pendingFlagUser") {
-      c.status = "posted";
-      await ignoreCommentUser(user, c);
-      rez = await updateComment(c, Bucket, Key);
-    }
-    if (rez && rez!.statusCode == 500) {
-      console.log(`Error when invocating for ${c.uid},${rez.body}`);
-      return rez;
-    }
-  }
-
-  return {
-    body: JSON.stringify({ message: "Successful lambda invocation" }),
-    statusCode: 200,
-  };
 };
 
 export const getCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
-  const user = getUserFromApiEvent(event);
-  const Bucket: string = process.env.BUCKET!;
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
-  const threadId = qryParams["threadId"];
-  if (!threadId) {
-    return {
-      body: JSON.stringify({ message: "No threadId" }),
-      statusCode: 500,
-    };
+  try {
+    const user = getUserFromApiEvent(event);
+    const Bucket: string = process.env.BUCKET!;
+    const qryParams: APIGatewayProxyEventQueryStringParameters =
+      event.queryStringParameters!;
+    const threadId = qryParams["threadId"];
+    if (!threadId) {
+      return {
+        body: JSON.stringify({ message: "No threadId" }),
+        statusCode: 500,
+      };
+    }
+    const comments = await getComments(Bucket, threadId, user);
+    return { body: JSON.stringify(comments), statusCode: 200 };
+  } catch (e) {
+    return { body: e.message, statusCode: 500 };
   }
-  const comments = await getComments(Bucket, threadId, user);
-  return { body: JSON.stringify(comments), statusCode: 200 };
 };
 
 export const isWebSiteIgnoredHandler = async (
@@ -147,7 +158,7 @@ export const startThreadHandler = async (
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const url = qryParams["url"];
-  if (!url || url==="undefined") {
+  if (!url || url === "undefined") {
     return {
       body: JSON.stringify({ message: "Missing url" }),
       statusCode: 500,
@@ -158,10 +169,16 @@ export const startThreadHandler = async (
   const privateThread = qryParams["private"];
   const threadName = qryParams["threadName"];
   const threadDescription = qryParams["threadDescription"];
-  if (!privateThread || privateThread==="false") {
-    console.log(`Starting the public thread with the user ${user} and url ${url}`);
-    const threadId = await startPublicThread(user, url);
-    return { body: JSON.stringify(threadId), statusCode: 200 };
+  if (!privateThread || privateThread === "false") {
+    console.log(
+      `Starting the public thread with the user ${user} and url ${url}`
+    );
+    try {
+      const threadId = await startPublicThread(user, url);
+      return { body: JSON.stringify(threadId), statusCode: 200 };
+    } catch (e) {
+      return { body: e.message, statusCode: 500 };
+    }
   }
   if (!threadName) {
     return {
