@@ -183,6 +183,8 @@ export class AppStack extends Stack {
       environment: {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
     tagThreadTable.grantReadWriteData(startThreadF);
@@ -202,6 +204,8 @@ export class AppStack extends Stack {
       environment: {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
     tagThreadTable.grantReadData(getThreadsF);
@@ -232,6 +236,7 @@ export class AppStack extends Stack {
     );
     tagThreadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
+    getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",

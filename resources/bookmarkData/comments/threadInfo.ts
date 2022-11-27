@@ -56,10 +56,13 @@ export interface ThreadInfo {
 }
 
 async function getUserNameFromUserId(user: string) {
+  console.log(`Getting the user display names for ${user}`);
   const userDetails = await getUserDetailsFromUserId(user);
+  console.log(userDetails);
   const ownerName = userDetails?.filter((ud) => {
     return ud.Name === "name";
   })[0].Value;
+  console.log(`Got the ownerName ${ownerName}`);
   return ownerName;
 }
 
@@ -130,7 +133,7 @@ export async function startPrivateThread(
     started: new Date().toISOString(),
     threadName: threadName,
     description: threadDescription,
-    ownerName: await getUserNameFromUserId(user) ?? user,
+    ownerName: (await getUserNameFromUserId(user)) ?? user,
     threadId,
   };
   await putThreadInfo(siteurl, threadId, user, threadInfo);
@@ -176,6 +179,10 @@ async function extractThreadInfo(
       const getCommand = new GetCommand(getCommandInput);
       let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
       const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
+      threadInfo.ownerName =
+        (await getUserNameFromUserId(threadInfo.owner)) ?? "";
+      console.log("Extracted the thread info");
+      console.log(threadInfo);
       return threadInfo;
     })
   );
@@ -217,6 +224,7 @@ export async function getListOfThreads(
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
+  console.log(`Returning the list of threads for ${user} and ${siteurl}`);
   let ret: ThreadInfo[] = [];
 
   for (const item of output.Items) {
@@ -232,7 +240,10 @@ export async function getListOfThreads(
     if (!access) {
       continue;
     }
-    ret = [...ret, item.threadInfo];
+    const threadInfo = item.threadInfo as ThreadInfo;
+    threadInfo.ownerName =
+      (await getUserNameFromUserId(threadInfo.owner)) ?? "";
+    ret = [...ret, threadInfo];
   }
   return ret;
 }
