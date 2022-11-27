@@ -1,9 +1,13 @@
 import {
   AttributeType,
   CognitoIdentityProviderClient,
-  GetUserCommand,
+  GetUserCommand, ListUsersCommand, ListUsersRequest,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
+
+const USER_POOL_ID=process.env.USER_POOL_ID;
+const USER_POOL_NAME=process.env.USER_POOL_NAME;
+const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
 
 export type UserDetails = {
   userid: string;
@@ -16,7 +20,7 @@ export type UserDetails = {
 export async function getUserDetails(
   accessToken: string
 ): Promise<UserDetails> {
-  const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
+
   const getUserCommand = new GetUserCommand({ AccessToken: accessToken });
   const userOutput = await cognito.send(getUserCommand);
   const userAttributes: AttributeType[] = userOutput.UserAttributes!;
@@ -76,4 +80,19 @@ export function getUserFromApiEvent(
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): string {
   return event.requestContext.authorizer.jwt.claims.username as string;
+}
+
+export async function getUserDetailsFromUserId(userId:string){
+  //this is without the access token
+  const    findUserByIdRequest:ListUsersRequest={
+    UserPoolId:USER_POOL_ID,
+    Filter:`username = "${userId}"`
+  }
+  const findByIdCommand=new ListUsersCommand(findUserByIdRequest);
+
+  let listUsersCommandOutput = await cognito.send(findByIdCommand);
+  if (!listUsersCommandOutput.Users){
+    return undefined;
+  }
+  return listUsersCommandOutput.Users[0]?.Attributes;
 }

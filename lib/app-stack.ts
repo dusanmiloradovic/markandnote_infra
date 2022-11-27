@@ -1,17 +1,22 @@
-import { Stack, StackProps, Duration } from "aws-cdk-lib";
+import {
+  aws_cognito as cognito,
+  aws_dynamodb as dynamodb,
+  aws_lambda as lambda,
+  aws_s3 as s3,
+  Duration,
+  Stack,
+  StackProps,
+} from "aws-cdk-lib";
 
 import { Construct } from "constructs";
-import { aws_s3 as s3 } from "aws-cdk-lib";
-import { aws_lambda as lambda } from "aws-cdk-lib";
-import { aws_dynamodb as dynamodb } from "aws-cdk-lib";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
-import { aws_cognito as cognito } from "aws-cdk-lib";
 import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
 
 import * as path from "path";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 
 export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -37,6 +42,18 @@ export class AppStack extends Stack {
 
         identitySource: ["$request.header.Authorization"],
       }
+    );
+
+    const cognitoListUsersPolicyStatement = new PolicyStatement({
+      effect: Effect.ALLOW,
+      actions: ["cognito-idp:ListUsers"],
+      resources: [userPool.userPoolArn],
+    });
+
+    const cognitoListUsersPolicy = new Policy(
+      this,
+      "congito-list-users-policy",
+      { statements: [cognitoListUsersPolicyStatement] }
     );
 
     const bucket: IBucket = new s3.Bucket(this, "DocBookmark", {
@@ -170,6 +187,7 @@ export class AppStack extends Stack {
     });
     tagThreadTable.grantReadWriteData(startThreadF);
     threadAccessTable.grantReadWriteData(startThreadF);
+    startThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const getThreadsF = new NodejsFunction(this, "GetThreads", {
       memorySize: 1024,
@@ -189,6 +207,7 @@ export class AppStack extends Stack {
     tagThreadTable.grantReadData(getThreadsF);
     threadAccessTable.grantReadData(getThreadsF);
     threadAccessTable.grantWriteData(getThreadsF);
+    getThreadsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const getPublicThreadAndStartIfNotExistsF = new NodejsFunction(
       this,
@@ -206,6 +225,8 @@ export class AppStack extends Stack {
         environment: {
           TAG_THREAD_TABLE: tagThreadTable.tableName,
           THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          USER_POOL_ID: process.env.USER_POOL_ID!,
+          USER_POOL_NAME: process.env.USER_POOL_NAME!,
         },
       }
     );
