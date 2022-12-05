@@ -188,7 +188,7 @@ async function extractThreadInfo(
   );
 }
 
-async function hasAccessToThread(
+export async function hasAccessToThread(
   user: string,
   threadId: string
 ): Promise<boolean> {

@@ -13,6 +13,7 @@ import {
   ignoreUser,
 } from "../ignore";
 import { AWSJsonResponse } from "../types";
+import {hasAccessToThread} from "./threadInfo";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
@@ -36,6 +37,7 @@ async function getRelevantCommments(
   threadId: string,
   comments: Comment[]
 ): Promise<Comment[]> {
+
   let ret: Comment[] = [];
 
   const ignoredUsers = await getIgnoredUsers(user);
@@ -57,6 +59,9 @@ export const getComments = async (
   threadId: string,
   user: string
 ): Promise<Comment[]> => {
+  if (! await hasAccessToThread(user,threadId)){
+    throw new Error("Access denied");
+  }
   let ret: Comment[] = [];
   let listCommand = new ListObjectsV2Command({
     Bucket,

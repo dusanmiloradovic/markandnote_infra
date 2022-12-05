@@ -22,6 +22,7 @@ import {
   getListOfThreadForUser,
   getListOfThreads,
   getPublicThreadAndStartIfNotExists,
+  hasAccessToThread,
   startPrivateThread,
   startPublicThread,
 } from "./bookmarkData/comments/threadInfo";
@@ -38,11 +39,17 @@ export const setCommentsHandler = async (
     const userDetails = await getUserDetailsFromApiEvent(event);
     if (comment.length == 0 || !userDetails) {
       return {
-        body: JSON.stringify({message: "Empty input"}),
+        body: JSON.stringify({ message: "Empty input" }),
         statusCode: 500,
       };
     }
     for (let c of comment) {
+      if (!(await hasAccessToThread(user, c.threadId))) {
+        return {
+          body: JSON.stringify({ message: "Access denied" }),
+          statusCode: 403,
+        };
+      }
       const Key = c.threadId + "/" + c.uid;
 
       let rez: AWSJsonResponse | null = null;
@@ -84,13 +91,13 @@ export const setCommentsHandler = async (
     }
 
     return {
-      body: JSON.stringify({message: "Successful lambda invocation"}),
+      body: JSON.stringify({ message: "Successful lambda invocation" }),
       statusCode: 200,
     };
   } catch (e) {
     return {
-      body:e.message,
-      statusCode:500
+      body: e.message,
+      statusCode: 500,
     };
   }
 };
@@ -113,7 +120,7 @@ export const getCommentsHandler = async (
     const comments = await getComments(Bucket, threadId, user);
     return { body: JSON.stringify(comments), statusCode: 200 };
   } catch (e) {
-    return { body: e.message, statusCode: 500 };
+    return { body: e.message ?? e, statusCode: 500 };
   }
 };
 
