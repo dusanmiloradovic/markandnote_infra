@@ -1,12 +1,14 @@
 import {
   AttributeType,
   CognitoIdentityProviderClient,
-  GetUserCommand, ListUsersCommand, ListUsersRequest,
+  GetUserCommand,
+  ListUsersCommand,
+  ListUsersRequest,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 
-const USER_POOL_ID=process.env.USER_POOL_ID;
-const USER_POOL_NAME=process.env.USER_POOL_NAME;
+const USER_POOL_ID = process.env.USER_POOL_ID;
+const USER_POOL_NAME = process.env.USER_POOL_NAME;
 const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
 
 export type UserDetails = {
@@ -17,10 +19,9 @@ export type UserDetails = {
   sub: string;
 };
 
-export async function getUserDetails(
+export async function getUserDetailsFromCognito(
   accessToken: string
 ): Promise<UserDetails> {
-
   const getUserCommand = new GetUserCommand({ AccessToken: accessToken });
   const userOutput = await cognito.send(getUserCommand);
   const userAttributes: AttributeType[] = userOutput.UserAttributes!;
@@ -56,6 +57,20 @@ export async function getUserDetails(
   return { userid, email, displayname, phonenumber, sub };
 }
 
+export async function getCognitoUserNameFromEmail(
+  email: string
+): Promise<string | null> {
+  const listUsersParams: ListUsersRequest = {
+    UserPoolId: USER_POOL_ID,
+    Filter: `email = "${email}"`,
+  };
+  const listUsers = await cognito.send(new ListUsersCommand(listUsersParams));
+  if (!listUsers || !listUsers.Users || listUsers.Users.length === 0) {
+    return null;
+  }
+  return listUsers.Users[0].Username ?? null;
+}
+
 export const WRONG_USER_RESPONSE = {
   body: JSON.stringify({
     message: "You can't update or delete the messages of other users",
@@ -71,7 +86,7 @@ export async function getUserDetailsFromApiEvent(
   if (!token) {
     return null;
   }
-  let userDetails = await getUserDetails(token);
+  let userDetails = await getUserDetailsFromCognito(token);
   userDetails.userid = user;
   return userDetails;
 }
@@ -82,17 +97,36 @@ export function getUserFromApiEvent(
   return event.requestContext.authorizer.jwt.claims.username as string;
 }
 
-export async function getUserDetailsFromUserId(userId:string){
+export async function getUserDetailsFromUserId(userId: string) {
   //this is without the access token
-  const    findUserByIdRequest:ListUsersRequest={
-    UserPoolId:USER_POOL_ID,
-    Filter:`username = "${userId}"`
-  }
-  const findByIdCommand=new ListUsersCommand(findUserByIdRequest);
+  const findUserByIdRequest: ListUsersRequest = {
+    UserPoolId: USER_POOL_ID,
+    Filter: `username = "${userId}"`,
+  };
+  const findByIdCommand = new ListUsersCommand(findUserByIdRequest);
 
   let listUsersCommandOutput = await cognito.send(findByIdCommand);
-  if (!listUsersCommandOutput.Users){
+  if (!listUsersCommandOutput.Users) {
     return undefined;
   }
   return listUsersCommandOutput.Users[0]?.Attributes;
+}
+
+export async function getDisplayNameFromUserId(userId: string){
+  const attributes = await getUserDetailsFromUserId(userId);
+  if (!attributes){
+    return undefined;
+  }
+  let displayName=undefined;
+  for  (const attribute of attributes){
+    if (attribute.Name === "name" ){
+      if (attribute.Value){
+        return attribute.Value;
+      }
+    }
+    if (attribute.Name === "email"){
+      displayName=attribute.Value;
+    }
+  }
+  return displayName;
 }

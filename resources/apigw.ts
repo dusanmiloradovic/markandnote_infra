@@ -26,6 +26,7 @@ import {
   startPrivateThread,
   startPublicThread,
 } from "./bookmarkData/comments/threadInfo";
+import {inviteToAThread} from "./bookmarkData/invite";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -240,3 +241,15 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
     body: JSON.stringify(threadInfo),
   };
 };
+
+
+export const inviteUserToAThread = async (event:APIGatewayProxyEventV2WithJWTAuthorizer):Promise<APIGatewayProxyResultV2>=>{
+  const user=getUserFromApiEvent(event);
+  const body = event.body;
+  const {email,threadId, url,message}= JSON.parse(body!!);
+  const userId=await inviteToAThread(user,email,url,threadId,message);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(userId)
+  };
+}

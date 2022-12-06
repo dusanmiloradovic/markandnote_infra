@@ -164,6 +164,25 @@ export async function addUserToAThread(
   await ddbDocClient.send(new PutCommand(pci));
 }
 
+export async function addTemporaryUserToAThread(
+  userEmail:string,
+  siteurl:string,
+  threadId:string
+){
+  // if the user is not yet registered, we will insert his email instead until he registers, than that will be updated to his userid
+  let pci: PutCommandInput = {
+    TableName: threadAccessTable,
+    Item: {
+      user: userEmail,
+      threadId,
+      siteurl,
+      temporary:true,
+    },
+  };
+
+  await ddbDocClient.send(new PutCommand(pci));
+}
+
 async function extractThreadInfo(
   output: QueryCommandOutput
 ): Promise<ThreadInfo[]> {
