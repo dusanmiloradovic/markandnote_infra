@@ -236,30 +236,28 @@ export class AppStack extends Stack {
     );
     tagThreadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
-    getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
-
-    const inviteUser = new NodejsFunction(
-      this,
-      "inviteUserToAThread",
-      {
-        memorySize: 1024,
-        timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_16_X,
-        handler: "inviteUserToAThread",
-        entry: path.join(__dirname, `/../resources/apigw.ts`),
-        bundling: {
-          minify: true,
-          externalModules: ["aws-sdk"],
-        },
-        environment: {
-          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-          USER_POOL_ID: process.env.USER_POOL_ID!,
-          USER_POOL_NAME: process.env.USER_POOL_NAME!,
-        },
-      }
+    getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
+      cognitoListUsersPolicy
     );
-    threadAccessTable.grantReadWriteData(inviteUser);
-    inviteUser.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const inviteUserF = new NodejsFunction(this, "inviteUserToAThread", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "inviteUserToAThread",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    threadAccessTable.grantReadWriteData(inviteUserF);
+    inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
@@ -288,6 +286,11 @@ export class AppStack extends Stack {
     const isWebsiteIgnoredIntegration = new HttpLambdaIntegration(
       "isWebsiteIgnoredF",
       isWebsiteIgnoredF
+    );
+
+    const inviteUserIntegration = new HttpLambdaIntegration(
+      "inviteUserF",
+      inviteUserF
     );
 
     const getPublicThreadAndStartIfNotExistsIntegration =
@@ -344,6 +347,13 @@ export class AppStack extends Stack {
       path: "/get-public-thread-and-start-if-not-exists",
       methods: [HttpMethod.GET],
       integration: getPublicThreadAndStartIfNotExistsIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/invite-user",
+      methods: [HttpMethod.POST],
+      integration: inviteUserIntegration,
       authorizer,
     });
   }
