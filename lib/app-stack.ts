@@ -238,6 +238,29 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const inviteUser = new NodejsFunction(
+      this,
+      "inviteUserToAThread",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "inviteUserToAThread",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          USER_POOL_ID: process.env.USER_POOL_ID!,
+          USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        },
+      }
+    );
+    threadAccessTable.grantReadWriteData(inviteUser);
+    inviteUser.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
       startThreadF
