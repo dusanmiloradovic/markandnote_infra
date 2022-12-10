@@ -21,8 +21,10 @@ export async function inviteToAThread(
   const displayName=await getDisplayNameFromUserId(user) ?? user;
   const existingUserName = await getCognitoUserNameFromEmail(email);
   if (!existingUserName) {
+    console.log(`No existing users for the email address ${email}`);
     await addTemporaryUserToAThread(email, url, threadId);
   } else {
+    console.log(`User ${existingUserName} exists for the email ${email}`);
     await addUserToAThread(existingUserName, url, threadId);
   }
   await sendInviteToThread(email,url,messageFromInviter,displayName);

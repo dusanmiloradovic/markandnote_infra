@@ -169,6 +169,7 @@ export async function addTemporaryUserToAThread(
   siteurl:string,
   threadId:string
 ){
+  console.log(`Trying to add the temporary user ${userEmail} for site ${siteurl} to a thread ${threadId}`);
   // if the user is not yet registered, we will insert his email instead until he registers, than that will be updated to his userid
   let pci: PutCommandInput = {
     TableName: threadAccessTable,
@@ -224,6 +225,7 @@ export async function hasAccessToThread(
   if (output && output.Item) {
     return true;
   }
+  console.log(`User ${user} doesn't have access to thread ${threadId}`);
   return false;
 }
 
