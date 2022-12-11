@@ -8,6 +8,9 @@ import {
   StackProps,
 } from "aws-cdk-lib";
 
+const accountId = process.env.ACCOUNT_ID;
+const emailIdentity=process.env.EMAIL_IDENTITY;
+
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
@@ -356,5 +359,23 @@ export class AppStack extends Stack {
       integration: inviteUserIntegration,
       authorizer,
     });
+
+
+    inviteUserF.addToRolePolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: [
+          'ses:SendEmail',
+          'ses:SendRawEmail',
+          'ses:SendTemplatedEmail',
+        ],
+        resources: [
+          `arn:aws:ses:us-east-1:${
+            Stack.of(this).account
+          }:identity/${emailIdentity}`,
+        ],
+      }),
+    );
+
   }
 }
