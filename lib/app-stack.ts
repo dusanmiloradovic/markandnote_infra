@@ -361,6 +361,23 @@ export class AppStack extends Stack {
     });
 
 
+    // inviteUserF.addToRolePolicy(
+    //   new PolicyStatement({
+    //     effect: Effect.ALLOW,
+    //     actions: [
+    //       'ses:SendEmail',
+    //       'ses:SendRawEmail',
+    //       'ses:SendTemplatedEmail',
+    //     ],
+    //     resources: [
+    //       `arn:aws:ses:us-east-1:${
+    //         Stack.of(this).account
+    //       }:identity/${emailIdentity}`,
+    //     ],
+    //   }),
+    // );
+
+
     inviteUserF.addToRolePolicy(
       new PolicyStatement({
         effect: Effect.ALLOW,
@@ -370,12 +387,9 @@ export class AppStack extends Stack {
           'ses:SendTemplatedEmail',
         ],
         resources: [
-          `arn:aws:ses:us-east-1:${
-            Stack.of(this).account
-          }:identity/${emailIdentity}`,
+          `*`,
         ],
       }),
     );
-
   }
 }

@@ -7,6 +7,7 @@ import {
 
 const ses = new SESClient({ region: "us-east-1" });
 const from = "jeffrey@tagthissite.com";
+const SourceArn="arn:aws:ses:us-east-1:204191505584:identity/tagthissite.com";
 
 export async function sendInviteToThread(
   destEmail: string,
@@ -28,6 +29,9 @@ export async function sendInviteToThread(
     Message: { Subject: { Data: subject }, Body: { Text: { Data: body } } },
     Source: from,
   };
+
+  console.log("Attempting to send the email");
+  console.log(sendEmailParams);
   const result = await ses.send(new SendEmailCommand(sendEmailParams));
   console.log(result.$metadata!.httpStatusCode);
   console.log(`Email was sent to the dest email ${destEmail}`);
