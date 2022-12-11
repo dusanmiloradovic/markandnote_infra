@@ -1,20 +1,34 @@
-import {SendEmailCommand, SendEmailCommandInput, SendRawEmailCommandInput, SESClient} from "@aws-sdk/client-ses";
+import {
+  SendEmailCommand,
+  SendEmailCommandInput,
+  SendRawEmailCommandInput,
+  SESClient,
+} from "@aws-sdk/client-ses";
 
-const ses=new SESClient({region:"us-east-1"});
-const from="jeffrey@tagthissite.com";
+const ses = new SESClient({ region: "us-east-1" });
+const from = "jeffrey@tagthissite.com";
 
-
-export function sendInviteToThread(destEmail:string, siteUrl:string, additionalMessage:string, inviter:string){
-  console.log(`Sending the message invite to the ${destEmail} for the ${siteUrl}`);
-  const Message=`${inviter} invites you to the discussion on the site ${siteUrl}
+export async function sendInviteToThread(
+  destEmail: string,
+  siteUrl: string,
+  additionalMessage: string,
+  inviter: string
+) {
+  console.log(
+    `Sending the message invite to the ${destEmail} for the ${siteUrl}`
+  );
+  const body = `${inviter} invites you to the discussion on the site ${siteUrl}
   If you don't have the Tag This Site account, you need to go to https://tagthissite.com and register
   
   ${additionalMessage}
-  `
+  `;
+  const subject = `${inviter} invites you to the discussion on the site ${siteUrl}`;
   const sendEmailParams: SendEmailCommandInput = {
-    Destination: { ToAddresses:[destEmail]},
-    Message: undefined,
+    Destination: { ToAddresses: [destEmail] },
+    Message: { Subject: { Data: subject }, Body: { Text: { Data: body } } },
     Source: from,
   };
-  ses.send(new SendEmailCommand(sendEmailParams));
+  const result = await ses.send(new SendEmailCommand(sendEmailParams));
+  console.log(result.$metadata!.httpStatusCode);
+  console.log(`Email was sent to the dest email ${destEmail}`);
 }
