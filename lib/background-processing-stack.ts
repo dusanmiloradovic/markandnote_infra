@@ -143,7 +143,7 @@ export class BackgroundProcessingStack extends Stack {
       }
     );
 
-    const backgroudProcessingEc2Instance = new ec2.Instance(
+    const backgroundProcessingEc2Instance = new ec2.Instance(
       this,
       "background-processing-ec2-instance",
       {
@@ -164,6 +164,6 @@ export class BackgroundProcessingStack extends Stack {
 
     let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
     userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
-    backgroudProcessingEc2Instance.addUserData(userDataScript);
+    backgroundProcessingEc2Instance.addUserData(userDataScript);
   }
 }

@@ -3,13 +3,15 @@ import {
   aws_dynamodb as dynamodb,
   aws_lambda as lambda,
   aws_s3 as s3,
+  aws_sqs as sqs,
   Duration,
   Stack,
   StackProps,
+  CfnOutput,
 } from "aws-cdk-lib";
 
 const accountId = process.env.ACCOUNT_ID;
-const emailIdentity=process.env.EMAIL_IDENTITY;
+const emailIdentity = process.env.EMAIL_IDENTITY;
 
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
@@ -90,6 +92,9 @@ export class AppStack extends Stack {
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
     });
 
+    const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue");
+    const pageArchivalQueue = new sqs.Queue(this, "PageArchivalQueue");
+
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -156,7 +161,7 @@ export class AppStack extends Stack {
     });
     ignoredWebsites.grantReadWriteData(ignoreWebsiteF);
 
-    const isWebsiteIgnoredF = new NodejsFunction(this, "IsWbsiteIgnored", {
+    const isWebsiteIgnoredF = new NodejsFunction(this, "IsWebsiteIgnored", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
@@ -188,6 +193,8 @@ export class AppStack extends Stack {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        THUMBNAIL_QUEUE: thumbnailQueue.queueUrl,
+        PAGE_ARCHIVAL_QUEUE: pageArchivalQueue.queueUrl,
       },
     });
     tagThreadTable.grantReadWriteData(startThreadF);
@@ -360,7 +367,6 @@ export class AppStack extends Stack {
       authorizer,
     });
 
-
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
     //     effect: Effect.ALLOW,
@@ -377,19 +383,32 @@ export class AppStack extends Stack {
     //   }),
     // );
 
-
     inviteUserF.addToRolePolicy(
       new PolicyStatement({
         effect: Effect.ALLOW,
         actions: [
-          'ses:SendEmail',
-          'ses:SendRawEmail',
-          'ses:SendTemplatedEmail',
+          "ses:SendEmail",
+          "ses:SendRawEmail",
+          "ses:SendTemplatedEmail",
         ],
-        resources: [
-          `*`,
-        ],
-      }),
+        resources: [`*`],
+      })
     );
+    thumbnailQueue.grantSendMessages(startThreadF);
+    pageArchivalQueue.grantSendMessages(startThreadF);
+
+    new CfnOutput(this, "thumbnailQueueArn", {
+      value: thumbnailQueue.queueArn,
+      description:
+        "Arn of the SQS used in the background stack to create thumbnails",
+      exportName: "thumbnailQueueArn",
+    });
+
+    new CfnOutput(this, "pageArchivalQueueArn", {
+      value: pageArchivalQueue.queueArn,
+      description: "Arn of the SQS used to archive web pages into S3",
+      exportName: "pageArchivalQueueArn",
+    });
+
   }
 }

@@ -10,9 +10,30 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
 import { getUserDetailsFromUserId } from "../userDetails";
+import {SendMessageCommand, SendMessageCommandInput, SQSClient} from "@aws-sdk/client-sqs";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
+const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
+const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
+
+
+const SQS = new SQSClient({region:"us-east-1"});
+async function postUrlToThumbnailQueue(url:string){
+  const sendMessageCommandInput:SendMessageCommandInput={
+    QueueUrl:thumbnailQueue,
+    MessageBody:url,
+  }
+    await SQS.send(new SendMessageCommand(sendMessageCommandInput));
+}
+
+async function postUrlToPageArchivalQueue(url:string){
+  const sendMessageCommandInput:SendMessageCommandInput={
+    QueueUrl:pageArchivalQueue,
+    MessageBody:url,
+  }
+  await SQS.send(new SendMessageCommand(sendMessageCommandInput));
+}
 
 async function putThreadInfo(
   url: string,
@@ -98,6 +119,7 @@ export async function startPublicThread(
     };
 
     await putThreadInfo(siteurl, threadId, user, threadInfo);
+    await postUrlToThumbnailQueue(siteurl);
 
     return threadInfo;
   } catch (e) {
@@ -137,6 +159,9 @@ export async function startPrivateThread(
     threadId,
   };
   await putThreadInfo(siteurl, threadId, user, threadInfo);
+  await postUrlToThumbnailQueue(siteurl);
+  await postUrlToPageArchivalQueue(siteurl);
+  // TODO check does user has permissions to archive page and access archived pages
   return threadInfo;
 }
 
