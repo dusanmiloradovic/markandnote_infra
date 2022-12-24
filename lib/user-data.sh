@@ -21,6 +21,8 @@ echo "why" > tric3.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 echo "S3_BUCKET=${s3Bucket}" >> .env
+echo "THUMBNAIL_QUEUE_URL=${thumbnailQueueUrl}" >> .env
+echo "PAGE_ARCHIVAL_QUEUE_URL=${pageArchivalQueueUrl}" >> .env
 npm install
 npm run build
 nohup node dist/app.js >outputnew.log 2>&1 &

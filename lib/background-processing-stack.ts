@@ -4,7 +4,9 @@ import {
   aws_ec2 as ec2,
   aws_iam as iam,
   aws_s3 as s3,
+  aws_sqs as sqs,
   Duration,
+  Fn,
   RemovalPolicy,
   Stack,
   StackProps,
@@ -28,6 +30,20 @@ export class BackgroundProcessingStack extends Stack {
       encryption: s3.BucketEncryption.S3_MANAGED,
     });
 
+    const thumbnailQueueArn = Fn.importValue("thumbnailQueueArn");
+    const pageArchivalQueueArn = Fn.importValue("pageArchivalQueueArn");
+    const thumbnailQueue = sqs.Queue.fromQueueArn(
+      this,
+      "ThumbnailQueue",
+      thumbnailQueueArn
+    );
+    const thumbnailQueueUrl = thumbnailQueue.queueUrl;
+    const pageArchivalQueue = sqs.Queue.fromQueueArn(
+      this,
+      "PageArchivalQueue",
+      pageArchivalQueueArn
+    );
+    const pageArchivalQueueUrl = pageArchivalQueue.queueUrl;
     const cloudfrontOAI = new cloudfront.OriginAccessIdentity(
       this,
       "CloudFrontOriginAccessIdentity"
@@ -131,6 +147,11 @@ export class BackgroundProcessingStack extends Stack {
           actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
           effect: Effect.ALLOW,
         }),
+        new PolicyStatement({
+          resources: [thumbnailQueueArn, pageArchivalQueueArn],
+          actions: ["sqs:receiveMessage", "sqs:deleteMessage"],
+          effect: Effect.ALLOW,
+        }),
       ],
     });
 
@@ -164,6 +185,9 @@ export class BackgroundProcessingStack extends Stack {
 
     let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
     userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
+    userDataScript = userDataScript.replace("${thumbnailQueueUrl}",thumbnailQueueUrl);
+    userDataScript = userDataScript.replace("${pageArchivalQueueUrl}",pageArchivalQueueUrl);
+    console.log(userDataScript);
     backgroundProcessingEc2Instance.addUserData(userDataScript);
   }
 }
