@@ -2,6 +2,7 @@ yum update -y
 yum install -y gcc-c++ make
 yum install -y git
 yum install -y emacs
+yum install amazon-cloudwatch-agent
 amazon-linux-extras install epel -y
 yum install -y chromium
 rm /tmp/installScript2.sh
@@ -17,7 +18,7 @@ nvm use 16
 echo node -v
 
 cd ~
-echo "why" > tric3.txt
+echo "why" > tric33.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 echo "S3_BUCKET=${s3Bucket}" >> .env
