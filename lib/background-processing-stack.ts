@@ -189,6 +189,7 @@ export class BackgroundProcessingStack extends Stack {
       logGroupName: "BackgroundProcessing",
     });
     logGroup.grantWrite(new iam.ServicePrincipal("ec2.amazonaws.com"));
+    logGroup.grantWrite(backgroundProcessRole);
 
     let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
     userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
