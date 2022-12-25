@@ -21,7 +21,7 @@ echo node -v
 cd ~
 echo "why" > tric34.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
-/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
 cd docbookmark-infra/backgroundProcessing
 echo "S3_BUCKET=${s3Bucket}" >> .env
 echo "THUMBNAIL_QUEUE_URL=${thumbnailQueueUrl}" >> .env
