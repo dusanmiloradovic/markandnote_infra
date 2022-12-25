@@ -16,9 +16,10 @@ curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.34.0/install.sh | bash
 nvm install 16
 nvm use 16
 echo node -v
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
 
 cd ~
-echo "why" > tric33.txt
+echo "why" > tric34.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 cd docbookmark-infra/backgroundProcessing
 echo "S3_BUCKET=${s3Bucket}" >> .env
@@ -26,7 +27,7 @@ echo "THUMBNAIL_QUEUE_URL=${thumbnailQueueUrl}" >> .env
 echo "PAGE_ARCHIVAL_QUEUE_URL=${pageArchivalQueueUrl}" >> .env
 npm install
 npm run build
-nohup node dist/app.js >outputnew.log 2>&1 &
+nohup node dist/app.js >output.log 2>&1 &
 echo "Done"
 EOF
 chown ec2-user:ec2-user /tmp/installScript2.sh && chmod a+x /tmp/installScript2.sh

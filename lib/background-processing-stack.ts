@@ -181,19 +181,26 @@ export class BackgroundProcessingStack extends Stack {
           generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
         }),
         keyName: "background-processing",
-        userDataCausesReplacement:true
+        userDataCausesReplacement: true,
       }
     );
 
-    const logGroup=new logs.LogGroup(this,"BackgroundProcessing");
-    logGroup.grantWrite(new iam.ServicePrincipal('ec2.amazonaws.com'));
-
+    const logGroup = new logs.LogGroup(this, "BackgroundProcessing", {
+      logGroupName: "BackgroundProcessing",
+    });
+    logGroup.grantWrite(new iam.ServicePrincipal("ec2.amazonaws.com"));
 
     let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
     userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
-    userDataScript = userDataScript.replace("${thumbnailQueueUrl}",thumbnailQueueUrl);
-    userDataScript = userDataScript.replace("${pageArchivalQueueUrl}",pageArchivalQueueUrl);
-   // console.log(userDataScript);
+    userDataScript = userDataScript.replace(
+      "${thumbnailQueueUrl}",
+      thumbnailQueueUrl
+    );
+    userDataScript = userDataScript.replace(
+      "${pageArchivalQueueUrl}",
+      pageArchivalQueueUrl
+    );
+    // console.log(userDataScript);
     backgroundProcessingEc2Instance.addUserData(userDataScript);
   }
 }

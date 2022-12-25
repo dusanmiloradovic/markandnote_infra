@@ -18,6 +18,9 @@ async function receiveAndProcessStringMessage(queueUrl:string,handler:(message:s
     QueueUrl:queueUrl
   }
   const receiveMessageCommandOutput= await SQS.send(new ReceiveMessageCommand(receiveCommandInput));
+  if (!receiveMessageCommandOutput.Messages){
+    return;
+  }
   for (const m of receiveMessageCommandOutput.Messages){
     const messageHandle=m.ReceiptHandle;
     const pageUrl = m.Body;
