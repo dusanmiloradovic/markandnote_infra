@@ -2,9 +2,9 @@ yum update -y
 yum install -y gcc-c++ make
 yum install -y git
 yum install -y emacs
-yum install amazon-cloudwatch-agent
 amazon-linux-extras install epel -y
 yum install -y chromium
+yum install -y amazon-cloudwatch-agent
 rm /tmp/installScript2.sh
 cat > /tmp/installScript2.sh << EOF
 # START
