@@ -105,7 +105,7 @@ app.listen(port, () => {
   return console.log(`express is listening at http://localhost:${port}`);
 });
 
-setTimeout(() => {
+setInterval(() => {
   receiveAndProcessThumbnailMessage()
     .then(() => {})
     .catch((err) => {
