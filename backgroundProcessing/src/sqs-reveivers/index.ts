@@ -7,6 +7,8 @@ import {
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
+import {uploadOneThumbnail} from "../s3-utils/index";
+import {extractImageThumbnail} from "./thumbnail-utils";
 
 const THUMBNAIL_QUEUE_URL=process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL=process.env.PAGE_ARCHIVAL_QUEUE_URL;
@@ -37,6 +39,7 @@ async function receiveAndProcessStringMessage(queueUrl:string,handler:(message:s
 export async function receiveAndProcessThumbnailMessage(){
   const handler = async (message:string)=>{
     console.log(`Received the thumbnail message ${message}`);
+    await uploadOneThumbnail(message, await extractImageThumbnail(message));
   }
   return await receiveAndProcessStringMessage(THUMBNAIL_QUEUE_URL,handler);
 }
