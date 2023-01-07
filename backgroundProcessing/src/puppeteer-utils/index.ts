@@ -91,13 +91,19 @@ async function extractImageThumbnail(path:string):Promise<IFileResult>{
 }
 
 export async function createThumbnail(url:string):Promise<IFileResult>{
-  const browser = await _browser;
-  const page = await browser.newPage();
-  const encUrl = encodeURIComponent(url);
-  await page.goto(url, { waitUntil: "networkidle0" });
-  const path=`./out/${encUrl}/screenshot.jpg`;
-  await page.screenshot({
-    path
-  });
-  return extractImageThumbnail(path);
+  try {
+    const browser = await _browser;
+    const page = await browser.newPage();
+    const encUrl = encodeURIComponent(url);
+    await page.goto(url, {waitUntil: "networkidle0"});
+    const path = `./out/${encUrl}/screenshot.jpg`;
+    await page.screenshot({
+      path
+    });
+    return extractImageThumbnail(path);
+  }catch(ex){
+    console.log(`Error when creating the thumbnail ${url}`);
+    console.error(ex);
+    //TODO here it should go to the dlq
+  }
 }
