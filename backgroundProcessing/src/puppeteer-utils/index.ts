@@ -120,11 +120,11 @@ export async function saveHtmlPage(url: string): Promise<string> {
 }
 
 async function extractImageThumbnail(path: string): Promise<IFileResult> {
-  const buffer: Buffer = await imageThumbnail(path);
+  const buffer: Buffer = await imageThumbnail(path,{percentage:20});
   const ret: IFileResult = {
     content: buffer,
     type: "img/jpeg",
-    filename: path,
+    filename: path
   };
   return ret;
   // TODO this gets the thumbnail of the page. Maybe the better idea is to have what Pocket has: find the first img link on the site and use that

@@ -41,7 +41,8 @@ export async function uploadOneFile(directoryName:string,file:IFileResult):Promi
 }
 
 export async function uploadOneThumbnail(pageUrl:string, file:IFileResult):Promise<void>{
-  const Key=`thumbnails/${pageUrl}`;
+  const encUrl = encodeURIComponent(pageUrl);
+  const Key=`thumbnails/${encUrl}`;
   const getCommandInput:HeadObjectCommandInput={
     Key,
     Bucket:bucketName
