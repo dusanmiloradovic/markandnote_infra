@@ -5,6 +5,7 @@ import puppeteer from "puppeteer-extra";
 import { Parser } from "fast-mhtml";
 import imageThumbnail from "image-thumbnail";
 import { IFileResult } from "fast-mhtml";
+import {resolve} from "node:path";
 
 const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
@@ -106,11 +107,11 @@ export async function saveHtmlPage(url: string): Promise<string> {
   const page = await browser.newPage();
   await page.setDefaultNavigationTimeout(0);
   const encUrl = encodeURIComponent(url);
-  await page.goto(url, { waitUntil: "networkidle0" });
-  await page.setDefaultNavigationTimeout(0);
+  await page.goto(url, { waitUntil: "networkidle2" });
   const cdp = await page.target().createCDPSession();
   const { data } = await cdp.send("Page.captureSnapshot", { format: "mhtml" });
   await fs.mkdir("./out/" + encUrl, { recursive: true });
+
   await fs.writeFile(`./out/${encUrl}/page.mhtml`, data);
   const ret = await convertMhtmlToHtml(encUrl, "page.mhtml");
   await page.close();
@@ -132,11 +133,15 @@ async function extractImageThumbnail(path: string): Promise<IFileResult> {
 export async function createThumbnail(url: string): Promise<IFileResult> {
   try {
     const browser = await _browser;
+    console.log("CREATING THE THUMBNAIL");
     const page = await browser.newPage();
-    await page.setDefaultNavigationTimeout(0);
     const encUrl = encodeURIComponent(url);
-    await page.goto(url, { waitUntil: "networkidle0" });
-    const path = `./out/${encUrl}/screenshot.jpg`;
+    await page.goto(url, { waitUntil: "networkidle2" });
+    await fs.mkdir("./out/" + encUrl, { recursive: true });
+    const pathAbs=resolve("./out"+encUrl);
+    console.log("Created the temp path");
+    console.log(pathAbs);
+    const path = `${pathAbs}/screenshot.jpg`;
     await page.screenshot({
       path,
     });
