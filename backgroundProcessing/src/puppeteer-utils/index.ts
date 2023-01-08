@@ -138,7 +138,7 @@ export async function createThumbnail(url: string): Promise<IFileResult> {
     const encUrl = encodeURIComponent(url);
     await page.goto(url, { waitUntil: "networkidle2" });
     await fs.mkdir("./out/" + encUrl, { recursive: true });
-    const pathAbs=resolve("./out"+encUrl);
+    const pathAbs=resolve("./out/"+encUrl);
     console.log("Created the temp path");
     console.log(pathAbs);
     const path = `${pathAbs}/screenshot.jpg`;
