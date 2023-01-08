@@ -2,13 +2,52 @@ import * as fs from "node:fs/promises";
 import { Browser } from "puppeteer";
 import { uploadOneFile } from "../s3-utils";
 import puppeteer from "puppeteer-extra";
-import {Parser} from "fast-mhtml";
+import { Parser } from "fast-mhtml";
 import imageThumbnail from "image-thumbnail";
-import {IFileResult} from "fast-mhtml";
+import { IFileResult } from "fast-mhtml";
 
 const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
-const _browser: Promise<Browser> = puppeteer.launch();
+
+const minimal_args = [
+  "--autoplay-policy=user-gesture-required",
+  "--disable-background-networking",
+  "--disable-background-timer-throttling",
+  "--disable-backgrounding-occluded-windows",
+  "--disable-breakpad",
+  "--disable-client-side-phishing-detection",
+  "--disable-component-update",
+  "--disable-default-apps",
+  "--disable-dev-shm-usage",
+  "--disable-domain-reliability",
+  "--disable-extensions",
+  "--disable-features=AudioServiceOutOfProcess",
+  "--disable-hang-monitor",
+  "--disable-ipc-flooding-protection",
+  "--disable-notifications",
+  "--disable-offer-store-unmasked-wallet-cards",
+  "--disable-popup-blocking",
+  "--disable-print-preview",
+  "--disable-prompt-on-repost",
+  "--disable-renderer-backgrounding",
+  "--disable-setuid-sandbox",
+  "--disable-speech-api",
+  "--disable-sync",
+  "--hide-scrollbars",
+  "--ignore-gpu-blacklist",
+  "--metrics-recording-only",
+  "--mute-audio",
+  "--no-default-browser-check",
+  "--no-first-run",
+  "--no-pings",
+  "--password-store=basic",
+  "--use-gl=swiftshader",
+  "--use-mock-keychain",
+];
+const _browser: Promise<Browser> = puppeteer.launch({
+  headless: true,
+  args: minimal_args,
+});
 
 const cyrb53 = (str, seed = 0) => {
   let h1 = 0xdeadbeef ^ seed,
@@ -65,8 +104,10 @@ async function convertMhtmlToHtml(
 export async function saveHtmlPage(url: string): Promise<string> {
   const browser = await _browser;
   const page = await browser.newPage();
+  await page.setDefaultNavigationTimeout(0);
   const encUrl = encodeURIComponent(url);
   await page.goto(url, { waitUntil: "networkidle0" });
+  await page.setDefaultNavigationTimeout(0);
   const cdp = await page.target().createCDPSession();
   const { data } = await cdp.send("Page.captureSnapshot", { format: "mhtml" });
   await fs.mkdir("./out/" + encUrl, { recursive: true });
@@ -77,33 +118,32 @@ export async function saveHtmlPage(url: string): Promise<string> {
   return ret;
 }
 
-
-
-async function extractImageThumbnail(path:string):Promise<IFileResult>{
-  const buffer:Buffer= await imageThumbnail(path);
-  const ret:IFileResult={
-    content:buffer,
-    type:"img/jpeg",
-    filename:path,
+async function extractImageThumbnail(path: string): Promise<IFileResult> {
+  const buffer: Buffer = await imageThumbnail(path);
+  const ret: IFileResult = {
+    content: buffer,
+    type: "img/jpeg",
+    filename: path,
   };
   return ret;
   // TODO this gets the thumbnail of the page. Maybe the better idea is to have what Pocket has: find the first img link on the site and use that
 }
 
-export async function createThumbnail(url:string):Promise<IFileResult>{
+export async function createThumbnail(url: string): Promise<IFileResult> {
   try {
     const browser = await _browser;
     const page = await browser.newPage();
+    await page.setDefaultNavigationTimeout(0);
     const encUrl = encodeURIComponent(url);
-    await page.goto(url, {waitUntil: "networkidle0"});
+    await page.goto(url, { waitUntil: "networkidle0" });
     const path = `./out/${encUrl}/screenshot.jpg`;
     await page.screenshot({
-      path
+      path,
     });
     return extractImageThumbnail(path);
-  }catch(ex){
+  } catch (ex) {
     console.log(`Error when creating the thumbnail ${url}`);
     console.error(ex);
-    //TODO here it should go to the dlq
+    throw ex; //main function needs to handle the error
   }
 }

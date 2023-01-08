@@ -27,11 +27,17 @@ async function receiveAndProcessStringMessage(queueUrl:string,handler:(message:s
   for (const m of receiveMessageCommandOutput.Messages){
     const messageHandle=m.ReceiptHandle;
     const pageUrl = m.Body;
-    await handler(pageUrl);
-    const deleteMessageCommandInput:DeleteMessageCommandInput ={
-      QueueUrl:queueUrl,
-      ReceiptHandle:messageHandle,
-    };
+    try {
+      await handler(pageUrl);
+    }catch(e){
+      //this is just for development purposes, we need to have the proper dlq here
+      console.log(`SQS handler failure`);
+      console.error(e);
+    }
+      const deleteMessageCommandInput: DeleteMessageCommandInput = {
+        QueueUrl: queueUrl,
+        ReceiptHandle: messageHandle,
+      };
     await SQS.send(new DeleteMessageCommand(deleteMessageCommandInput));
     console.log(`Message with the ${pageUrl} deleted`);
   }
