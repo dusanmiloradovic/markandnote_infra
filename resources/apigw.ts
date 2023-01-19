@@ -210,9 +210,9 @@ export const getThreadsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
-  const qryParams: APIGatewayProxyEventQueryStringParameters =
-    event.queryStringParameters!;
-  const url = qryParams["url"];
+  const qryParams: APIGatewayProxyEventQueryStringParameters | undefined =
+    event.queryStringParameters;
+  const url = qryParams && qryParams["url"];
   const threads = url
     ? await getListOfThreads(user, url)
     : await getListOfThreadForUser(user);

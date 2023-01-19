@@ -226,8 +226,6 @@ async function extractThreadInfo(
       const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
       threadInfo.ownerName =
         (await getUserNameFromUserId(threadInfo.owner)) ?? "";
-      console.log("Extracted the thread info");
-      console.log(threadInfo);
       return threadInfo;
     })
   );
@@ -298,7 +296,8 @@ export async function getListOfThreadForUser(
   user: string
 ): Promise<ThreadInfo[]> {
   // the difference from the previous function is that this one may be called infrequently and cached in the browser
-  // when the user navigates any site it will check the local cache, and if there is an access to the site, the content will be loaded (comments and highlights)
+  // when the user navigates any site it will check the local cache, and if there is access to the site,
+  // the content will be loaded (comments and highlights)
 
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
