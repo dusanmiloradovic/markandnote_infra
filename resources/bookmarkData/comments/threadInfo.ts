@@ -1,16 +1,20 @@
 import {
-  QueryCommand,
   GetCommand,
+  GetCommandInput,
   GetCommandOutput,
   PutCommand,
-  QueryCommandOutput,
   PutCommandInput,
-  GetCommandInput,
+  QueryCommand,
+  QueryCommandOutput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
 import { getUserDetailsFromUserId } from "../userDetails";
-import {SendMessageCommand, SendMessageCommandInput, SQSClient} from "@aws-sdk/client-sqs";
+import {
+  SendMessageCommand,
+  SendMessageCommandInput,
+  SQSClient,
+} from "@aws-sdk/client-sqs";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -212,23 +216,28 @@ export async function addTemporaryUserToAThread(
 async function extractThreadInfo(
   output: QueryCommandOutput
 ): Promise<ThreadInfo[]> {
-  return await Promise.all(
+  const rez = await Promise.all(
     output.Items!.map(async (item) => {
       const threadId: string = item.threadId;
-      const url: string = item.url;
-      GetCommand;
+      const siteurl: string = item.siteurl;
+      console.log(`Extracting the ThreadInfo for ${threadId} and ${siteurl}`);
       const getCommandInput: GetCommandInput = {
-        Key: { url, threadId },
+        Key: { siteurl, threadId },
         TableName: tagThreadTable,
       };
       const getCommand = new GetCommand(getCommandInput);
       let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
+      console.log("Got the threadInfo ok");
       const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
+      if (!threadInfo) {
+        return null;
+      }
       threadInfo.ownerName =
         (await getUserNameFromUserId(threadInfo.owner)) ?? "";
       return threadInfo;
     })
   );
+  return rez.filter(x=>x!==null) as ThreadInfo[];
 }
 
 export async function hasAccessToThread(
@@ -299,6 +308,7 @@ export async function getListOfThreadForUser(
   // when the user navigates any site it will check the local cache, and if there is access to the site,
   // the content will be loaded (comments and highlights)
 
+  console.log("Getting the list of allowed threads for the user");
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
     KeyConditionExpression: "#user = :user",
@@ -309,6 +319,7 @@ export async function getListOfThreadForUser(
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
+  console.log("Got the list of allowed threads");
   return await extractThreadInfo(output);
 }
 
