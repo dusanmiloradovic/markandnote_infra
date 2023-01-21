@@ -193,6 +193,7 @@ export async function addUserToAThread(
       user,
       threadId,
       siteurl,
+      lastVisit: new Date().getTime(),
     },
   };
 
