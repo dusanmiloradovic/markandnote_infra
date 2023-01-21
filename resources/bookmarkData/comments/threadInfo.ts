@@ -5,7 +5,7 @@ import {
   PutCommand,
   PutCommandInput,
   QueryCommand,
-  QueryCommandOutput,
+  QueryCommandOutput, UpdateCommand, UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
@@ -15,27 +15,28 @@ import {
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
+import {UpdateItemInput} from "@aws-sdk/client-dynamodb";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
 const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
 
+const SQS = new SQSClient({ region: "us-east-1" });
 
-const SQS = new SQSClient({region:"us-east-1"});
-async function postUrlToThumbnailQueue(url:string){
-  const sendMessageCommandInput:SendMessageCommandInput={
-    QueueUrl:thumbnailQueue,
-    MessageBody:url,
-  }
-    await SQS.send(new SendMessageCommand(sendMessageCommandInput));
+async function postUrlToThumbnailQueue(url: string) {
+  const sendMessageCommandInput: SendMessageCommandInput = {
+    QueueUrl: thumbnailQueue,
+    MessageBody: url,
+  };
+  await SQS.send(new SendMessageCommand(sendMessageCommandInput));
 }
 
-async function postUrlToPageArchivalQueue(url:string){
-  const sendMessageCommandInput:SendMessageCommandInput={
-    QueueUrl:pageArchivalQueue,
-    MessageBody:url,
-  }
+async function postUrlToPageArchivalQueue(url: string) {
+  const sendMessageCommandInput: SendMessageCommandInput = {
+    QueueUrl: pageArchivalQueue,
+    MessageBody: url,
+  };
   await SQS.send(new SendMessageCommand(sendMessageCommandInput));
 }
 
@@ -62,7 +63,7 @@ async function putThreadInfo(
     Item: {
       user,
       threadId,
-      siteurl:url,
+      siteurl: url,
     },
   };
 
@@ -101,7 +102,11 @@ export async function startPublicThread(
     const queryCommand: QueryCommand = new QueryCommand({
       TableName: tagThreadTable,
       KeyConditionExpression: "siteurl = :siteurl",
-      ExpressionAttributeValues: { ":siteurl": siteurl },
+      FilterExpression: "threadInfo.threadName = :threadName",
+      ExpressionAttributeValues: {
+        ":siteurl": siteurl,
+        ":threadName": "public",
+      },
     });
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
     if (output.Items && output.Items.length !== 0) {
@@ -195,11 +200,13 @@ export async function addUserToAThread(
 }
 
 export async function addTemporaryUserToAThread(
-  userEmail:string,
-  siteurl:string,
-  threadId:string
-){
-  console.log(`Trying to add the temporary user ${userEmail} for site ${siteurl} to a thread ${threadId}`);
+  userEmail: string,
+  siteurl: string,
+  threadId: string
+) {
+  console.log(
+    `Trying to add the temporary user ${userEmail} for site ${siteurl} to a thread ${threadId}`
+  );
   // if the user is not yet registered, we will insert his email instead until he registers, than that will be updated to his userid
   let pci: PutCommandInput = {
     TableName: threadAccessTable,
@@ -207,7 +214,7 @@ export async function addTemporaryUserToAThread(
       user: userEmail,
       threadId,
       siteurl,
-      temporary:true,
+      temporary: true,
     },
   };
 
@@ -221,6 +228,9 @@ async function extractThreadInfo(
     output.Items!.map(async (item) => {
       const threadId: string = item.threadId;
       const siteurl: string = item.siteurl;
+      if (!siteurl || !threadId) {
+        return null;
+      }
       console.log(`Extracting the ThreadInfo for ${threadId} and ${siteurl}`);
       const getCommandInput: GetCommandInput = {
         Key: { siteurl, threadId },
@@ -238,7 +248,7 @@ async function extractThreadInfo(
       return threadInfo;
     })
   );
-  return rez.filter(x=>x!==null) as ThreadInfo[];
+  return rez.filter((x) => x !== null) as ThreadInfo[];
 }
 
 export async function hasAccessToThread(
@@ -343,4 +353,19 @@ export async function getPublicThreadAndStartIfNotExists(
     return data.Item.threadId;
   }
   return await startPublicThread(user, siteurl);
+}
+
+export async function visitThread(user:string,threadId:string){
+ // updates the time of the access to a thread, user will see the list of his most recent
+  // visited discussions on the website
+  const updateItemInput: UpdateCommandInput={
+    TableName: threadAccessTable,
+    Key: {
+      user,
+      threadId,
+    },
+    UpdateExpression:"SET lastVisit=:lastVisit",
+    ExpressionAttributeValues:{":lastVisit":new Date().getTime()},
+  }
+  await ddbDocClient.send(new UpdateCommand(updateItemInput));
 }

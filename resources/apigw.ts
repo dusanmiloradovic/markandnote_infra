@@ -25,8 +25,9 @@ import {
   hasAccessToThread,
   startPrivateThread,
   startPublicThread,
+  visitThread,
 } from "./bookmarkData/comments/threadInfo";
-import {inviteToAThread} from "./bookmarkData/invite";
+import { inviteToAThread } from "./bookmarkData/invite";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -86,7 +87,7 @@ export const setCommentsHandler = async (
         rez = await updateComment(c, Bucket, Key);
       }
       if (rez && rez!.statusCode == 500) {
-        console.log(`Error when invocating for ${c.uid},${rez.body}`);
+        console.log(`Error when invoking for ${c.uid},${rez.body}`);
         return rez;
       }
     }
@@ -222,6 +223,23 @@ export const getThreadsHandler = async (
   };
 };
 
+export const visitThreadHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters | undefined =
+    event.queryStringParameters;
+  const threadId = qryParams && qryParams["threadId"];
+  if (!threadId) {
+    return {
+      body: JSON.stringify({ message: "Missing threadId" }),
+      statusCode: 500,
+    };
+  }
+  await visitThread(user, threadId);
+  return { body: "OK", statusCode: 200 };
+};
+
 export const getPublicThreadAndStartIfNotExistsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
@@ -242,14 +260,15 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
   };
 };
 
-
-export const inviteUserToAThread = async (event:APIGatewayProxyEventV2WithJWTAuthorizer):Promise<APIGatewayProxyResultV2>=>{
-  const user=getUserFromApiEvent(event);
+export const inviteUserToAThread = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
   const body = event.body;
-  const {email,threadId, url,message}= JSON.parse(body!!);
-  const userId=await inviteToAThread(user,email,url,threadId,message);
+  const { email, threadId, url, message } = JSON.parse(body!!);
+  const userId = await inviteToAThread(user, email, url, threadId, message);
   return {
     statusCode: 200,
-    body: JSON.stringify(userId)
+    body: JSON.stringify(userId),
   };
-}
+};

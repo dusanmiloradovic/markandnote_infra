@@ -4,15 +4,11 @@ import {
   aws_lambda as lambda,
   aws_s3 as s3,
   aws_sqs as sqs,
+  CfnOutput,
   Duration,
   Stack,
   StackProps,
-  CfnOutput,
 } from "aws-cdk-lib";
-
-const accountId = process.env.ACCOUNT_ID;
-const emailIdentity = process.env.EMAIL_IDENTITY;
-
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
@@ -22,6 +18,9 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+
+const accountId = process.env.ACCOUNT_ID;
+const emailIdentity = process.env.EMAIL_IDENTITY;
 
 export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -269,6 +268,25 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadWriteData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const visitThreadF = new NodejsFunction(this, "visitThread", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "visitThreadHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    threadAccessTable.grantReadWriteData(visitThreadF);
+    visitThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
       startThreadF
@@ -301,6 +319,11 @@ export class AppStack extends Stack {
     const inviteUserIntegration = new HttpLambdaIntegration(
       "inviteUserF",
       inviteUserF
+    );
+
+    const visitThreadIntegration = new HttpLambdaIntegration(
+      "visitThreadF",
+      visitThreadF
     );
 
     const getPublicThreadAndStartIfNotExistsIntegration =
@@ -367,6 +390,13 @@ export class AppStack extends Stack {
       authorizer,
     });
 
+    httpApi.addRoutes({
+      path: "/visit-thread",
+      methods: [HttpMethod.POST],
+      integration: visitThreadIntegration,
+      authorizer,
+    });
+
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
     //     effect: Effect.ALLOW,
@@ -409,6 +439,5 @@ export class AppStack extends Stack {
       description: "Arn of the SQS used to archive web pages into S3",
       exportName: "pageArchivalQueueArn",
     });
-
   }
 }
