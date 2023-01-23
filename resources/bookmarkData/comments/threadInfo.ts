@@ -116,7 +116,7 @@ export async function startPublicThread(
       for (const i of output.Items) {
         console.log(i);
       }
-      throw Error(`Public thread already exists for this url`);
+      throw Error(`Public thread already exists for this web page`);
     }
     const ownerName = await getUserNameFromUserId(user);
     const threadInfo: ThreadInfo = {
