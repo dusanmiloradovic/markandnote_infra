@@ -79,6 +79,7 @@ export class AppStack extends Stack {
 
     const userDataTable = new dynamodb.Table(this, "UserDataTable", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "email", type: dynamodb.AttributeType.STRING },
     });
 
     const tagThreadTable = new dynamodb.Table(this, "TagThreadTable", {
@@ -287,6 +288,26 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadWriteData(visitThreadF);
     visitThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const verifyUserF = new NodejsFunction(this, "verifyUser", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "visitThreadHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+
+    userDataTable.grantReadWriteData(verifyUserF);
+    verifyUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
       startThreadF
@@ -332,6 +353,10 @@ export class AppStack extends Stack {
         getPublicThreadAndStartIfNotExistsF
       );
 
+    const verifyUserIntegration = new HttpLambdaIntegration(
+      "verifyUserF",
+      verifyUserF
+    );
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -394,6 +419,13 @@ export class AppStack extends Stack {
       path: "/visit-thread",
       methods: [HttpMethod.POST],
       integration: visitThreadIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/verify-user",
+      methods: [HttpMethod.POST],
+      integration: verifyUserIntegration,
       authorizer,
     });
 

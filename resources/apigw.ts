@@ -28,6 +28,7 @@ import {
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
 import { inviteToAThread } from "./bookmarkData/invite";
+import {checkIfUserInDb} from "./bookmarkData/userCheck";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -271,4 +272,14 @@ export const inviteUserToAThread = async (
     statusCode: 200,
     body: JSON.stringify(userId),
   };
+};
+
+export const verifyUser = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  await checkIfUserInDb(event);
+  return {
+    statusCode: 200,
+    body: "OK",
+  }
 };
