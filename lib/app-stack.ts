@@ -292,7 +292,7 @@ export class AppStack extends Stack {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "visitThreadHandler",
+      handler: "verifyUser",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
