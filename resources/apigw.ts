@@ -280,6 +280,6 @@ export const verifyUser = async (
   await checkIfUserInDb(event);
   return {
     statusCode: 200,
-    body: "OK",
+    body: JSON.stringify("OK"),
   }
 };
