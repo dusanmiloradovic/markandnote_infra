@@ -36,8 +36,8 @@ export async function checkIfUserInDb(event: APIGatewayProxyEventV2WithJWTAuthor
         email:userDetails.email,
         phone:userDetails.phonenumber,
         displayName:userDetails.displayname,
-        createdOn:new Date(),
-        lastLoginOn: new Date(),
+        createdOn:new Date().getTime(),
+        lastLoginOn: new Date().getTime(),
         usertype:"freeTier",
         lastPayDate:null,
         nextPayDate:null,
@@ -55,7 +55,7 @@ export async function checkIfUserInDb(event: APIGatewayProxyEventV2WithJWTAuthor
         email:userDetails.email,
       },
       UpdateExpression:"SET lastLoginOn = :lastLoginOn",
-      ExpressionAttributeValues:{":lastLoginOn": new Date()}
+      ExpressionAttributeValues:{":lastLoginOn": new Date().getTime()}
     };
     await ddbDocClient.send(new UpdateCommand(updateItemCommand));
   }
