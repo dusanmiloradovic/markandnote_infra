@@ -35,11 +35,11 @@ export async function getUserDetailsFromCognito(
   console.log(`Cognito username=${userid}`);
   for (let ua of userAttributes) {
     console.log(`UA: ${ua.Name} = ${ua.Value}`);
-    if (ua.Name === "username") {
+    if (ua.Name === "username" && userid === "") {
       userid = ua.Value ?? "";
     }
     if (ua.Name === "email") {
-      userid = ua.Value ?? "";
+      email = ua.Value ?? "";
     }
     if (ua.Name === "name") {
       displayname = ua.Value ?? "";
