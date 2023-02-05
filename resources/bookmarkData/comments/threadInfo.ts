@@ -5,7 +5,9 @@ import {
   PutCommand,
   PutCommandInput,
   QueryCommand,
-  QueryCommandOutput, UpdateCommand, UpdateCommandInput,
+  QueryCommandOutput,
+  UpdateCommand,
+  UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
@@ -15,7 +17,7 @@ import {
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import {UpdateItemInput} from "@aws-sdk/client-dynamodb";
+import { UpdateItemInput } from "@aws-sdk/client-dynamodb";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -80,6 +82,7 @@ export interface ThreadInfo {
   owner: string;
   ownerName: string;
   threadId: string;
+  pageTitle: string;
 }
 
 async function getUserNameFromUserId(user: string) {
@@ -95,7 +98,8 @@ async function getUserNameFromUserId(user: string) {
 
 export async function startPublicThread(
   user: string,
-  siteurl: string
+  siteurl: string,
+  pageTitle: string
 ): Promise<ThreadInfo> {
   try {
     let threadId = +hash(siteurl) + "_public";
@@ -126,6 +130,7 @@ export async function startPublicThread(
       threadName: "public",
       threadId,
       ownerName: ownerName ?? user,
+      pageTitle,
     };
 
     await putThreadInfo(siteurl, threadId, user, threadInfo);
@@ -142,6 +147,7 @@ export async function startPublicThread(
 export async function startPrivateThread(
   user: string,
   siteurl: string,
+  pageTitle: string,
   threadName: string,
   threadDescription?: string
 ): Promise<ThreadInfo> {
@@ -167,6 +173,7 @@ export async function startPrivateThread(
     description: threadDescription,
     ownerName: (await getUserNameFromUserId(user)) ?? user,
     threadId,
+    pageTitle,
   };
   await putThreadInfo(siteurl, threadId, user, threadInfo);
   await postUrlToThumbnailQueue(siteurl);
@@ -337,7 +344,8 @@ export async function getListOfThreadForUser(
 
 export async function getPublicThreadAndStartIfNotExists(
   user: string,
-  siteurl: string
+  siteurl: string,
+  pageTitle: string
 ): Promise<ThreadInfo> {
   // for public threads there is no need to allow the user to access, anyone can access and comment
   // we have upon first call to this function to insert an item into table ThreadAccess
@@ -353,20 +361,20 @@ export async function getPublicThreadAndStartIfNotExists(
     await addUserToAThread(user, siteurl, hash(siteurl) + "_public");
     return data.Item.threadId;
   }
-  return await startPublicThread(user, siteurl);
+  return await startPublicThread(user, pageTitle, siteurl);
 }
 
-export async function visitThread(user:string,threadId:string){
- // updates the time of the access to a thread, user will see the list of his most recent
+export async function visitThread(user: string, threadId: string) {
+  // updates the time of the access to a thread, user will see the list of his most recent
   // visited discussions on the website
-  const updateItemInput: UpdateCommandInput={
+  const updateItemInput: UpdateCommandInput = {
     TableName: threadAccessTable,
     Key: {
       user,
       threadId,
     },
-    UpdateExpression:"SET lastVisit=:lastVisit",
-    ExpressionAttributeValues:{":lastVisit":new Date().getTime()},
-  }
+    UpdateExpression: "SET lastVisit=:lastVisit",
+    ExpressionAttributeValues: { ":lastVisit": new Date().getTime() },
+  };
   await ddbDocClient.send(new UpdateCommand(updateItemInput));
 }

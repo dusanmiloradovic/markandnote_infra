@@ -28,7 +28,7 @@ import {
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
 import { inviteToAThread } from "./bookmarkData/invite";
-import {checkIfUserInDb} from "./bookmarkData/userCheck";
+import { checkIfUserInDb } from "./bookmarkData/userCheck";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -168,12 +168,14 @@ export const startThreadHandler = async (
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const url = qryParams["url"];
+
   if (!url || url === "undefined") {
     return {
       body: JSON.stringify({ message: "Missing url" }),
       statusCode: 500,
     };
   }
+  const pageTitle = qryParams["pageTitle"] ?? url;
   console.log("The query params for startThreadHandler");
   console.log(qryParams);
   const privateThread = qryParams["private"];
@@ -184,7 +186,7 @@ export const startThreadHandler = async (
       `Starting the public thread with the user ${user} and url ${url}`
     );
     try {
-      const threadId = await startPublicThread(user, url);
+      const threadId = await startPublicThread(user, url, pageTitle);
       return { body: JSON.stringify(threadId), statusCode: 200 };
     } catch (e) {
       return { body: e.message, statusCode: 500 };
@@ -202,6 +204,7 @@ export const startThreadHandler = async (
   const threadInfo = await startPrivateThread(
     user,
     url,
+    pageTitle,
     threadName,
     threadDescription
   );
@@ -220,6 +223,11 @@ export const getThreadsHandler = async (
     : await getListOfThreadForUser(user);
   return {
     body: JSON.stringify(threads),
+    headers: {
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Origin": "http://localhost:3000",
+      "Access-Control-Allow-Methods": "OPTIONS,POST,GET",
+    },
     statusCode: 200,
   };
 };
@@ -248,13 +256,16 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const url = qryParams["url"];
+
   if (!url) {
     return {
       body: JSON.stringify({ message: "Missing url" }),
       statusCode: 500,
     };
   }
-  const threadInfo = await getPublicThreadAndStartIfNotExists(user, url);
+
+  const pageTitle = qryParams["pageTitle"]??url;
+  const threadInfo = await getPublicThreadAndStartIfNotExists(user, url,pageTitle);
   return {
     statusCode: 200,
     body: JSON.stringify(threadInfo),
@@ -281,5 +292,5 @@ export const verifyUser = async (
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),
-  }
+  };
 };
