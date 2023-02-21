@@ -120,7 +120,7 @@ export async function saveHtmlPage(url: string): Promise<string> {
 }
 
 async function extractImageThumbnail(path: string): Promise<IFileResult> {
-  const buffer: Buffer = await imageThumbnail(path,{percentage:20});
+  const buffer: Buffer = await imageThumbnail(path,{percentage:40});
   const ret: IFileResult = {
     content: buffer,
     type: "img/jpeg",
