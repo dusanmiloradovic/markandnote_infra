@@ -13,8 +13,13 @@ import {
   StackProps,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
-import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
-import { ViewerProtocolPolicy } from "aws-cdk-lib/aws-cloudfront";
+import {HttpMethods, IBucket} from "aws-cdk-lib/aws-s3/lib/bucket";
+import {
+  AllowedMethods, CachedMethods,
+  OriginRequestPolicy,
+  ResponseHeadersPolicy,
+  ViewerProtocolPolicy
+} from "aws-cdk-lib/aws-cloudfront";
 import { readFileSync } from "fs";
 import { Effect, PolicyDocument, PolicyStatement } from "aws-cdk-lib/aws-iam";
 
@@ -23,6 +28,11 @@ export class BackgroundProcessingStack extends Stack {
     super(scope, id, props);
 
     const bucket: IBucket = new s3.Bucket(this, "PrivateSavedPages", {
+      cors: [{
+        allowedMethods: [HttpMethods.GET],
+        allowedOrigins: ['*'],
+        allowedHeaders: ['*']
+      }],
       publicReadAccess: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       removalPolicy: RemovalPolicy.RETAIN,
@@ -61,7 +71,7 @@ export class BackgroundProcessingStack extends Stack {
       })
     );
 
-    const responseHeaderPolicy = new cloudfront.ResponseHeadersPolicy(
+    const responseHeaderPolicyOld = new cloudfront.ResponseHeadersPolicy(
       this,
       "SecurityHeadersResponseHeaderPolicy",
       {
@@ -107,8 +117,11 @@ export class BackgroundProcessingStack extends Stack {
           origin: new origins.S3Origin(bucket, {
             originAccessIdentity: cloudfrontOAI,
           }),
+          originRequestPolicy: OriginRequestPolicy.CORS_S3_ORIGIN,
+          responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          responseHeadersPolicy: responseHeaderPolicy,
+          allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS, // needed for cors
+          cachedMethods: CachedMethods.CACHE_GET_HEAD_OPTIONS, // needed for cors
         },
       }
     );
