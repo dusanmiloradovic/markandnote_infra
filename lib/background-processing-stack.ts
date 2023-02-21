@@ -3,9 +3,9 @@ import {
   aws_cloudfront_origins as origins,
   aws_ec2 as ec2,
   aws_iam as iam,
+  aws_logs as logs,
   aws_s3 as s3,
   aws_sqs as sqs,
-  aws_logs as logs,
   Duration,
   Fn,
   RemovalPolicy,
@@ -13,26 +13,30 @@ import {
   StackProps,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
-import {HttpMethods, IBucket} from "aws-cdk-lib/aws-s3/lib/bucket";
+
 import {
-  AllowedMethods, CachedMethods,
+  AllowedMethods,
+  CachedMethods,
   OriginRequestPolicy,
   ResponseHeadersPolicy,
-  ViewerProtocolPolicy
+  ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { readFileSync } from "fs";
 import { Effect, PolicyDocument, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { HttpMethods } from "aws-cdk-lib/aws-s3";
 
 export class BackgroundProcessingStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    const bucket: IBucket = new s3.Bucket(this, "PrivateSavedPages", {
-      cors: [{
-        allowedMethods: [HttpMethods.GET],
-        allowedOrigins: ['*'],
-        allowedHeaders: ['*']
-      }],
+    const bucket = new s3.Bucket(this, "PrivateSavedPages", {
+      cors: [
+        {
+          allowedMethods: [HttpMethods.GET],
+          allowedOrigins: ["*"],
+          allowedHeaders: ["*"],
+        },
+      ],
       publicReadAccess: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       removalPolicy: RemovalPolicy.RETAIN,
