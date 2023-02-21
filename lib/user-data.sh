@@ -17,9 +17,8 @@ nvm install 16
 nvm use 16
 echo node -v
 
-
 cd ~
-echo "why" > tric4567.txt
+echo "why" > whynotdeploying.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
 cd docbookmark-infra/backgroundProcessing
