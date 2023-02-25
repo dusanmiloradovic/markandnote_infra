@@ -16,7 +16,7 @@ curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.34.0/install.sh | bash
 nvm install 16
 nvm use 16
 echo node -v
-
+#gitlab pat glpat-***REMOVED***
 cd ~
 echo "why" > qw1.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
