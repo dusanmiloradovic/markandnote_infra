@@ -3,15 +3,12 @@ import {
   DeleteMessageCommandInput,
   ReceiveMessageCommand,
   ReceiveMessageCommandInput,
-  SendMessageCommand,
-  SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import {uploadOneThumbnail} from "../s3-utils/index";
-import {createThumbnail} from "../puppeteer-utils";
+import { uploadOneThumbnail } from "../s3-utils/index";
+import { createThumbnail } from "../puppeteer-utils";
 
-
-const THUMBNAIL_QUEUE_URL=process.env.THUMBNAIL_QUEUE_URL;
+const THUMBNAIL_QUEUE_URL = process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL=process.env.PAGE_ARCHIVAL_QUEUE_URL;
 
 const SQS = new SQSClient({region:"us-east-1"});
