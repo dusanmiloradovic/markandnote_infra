@@ -135,6 +135,7 @@ export async function createThumbnail(url: string): Promise<IFileResult> {
     const browser = await _browser;
     console.log("CREATING THE THUMBNAIL");
     const page = await browser.newPage();
+    await page.setViewport({width:1920, height:950});
     const encUrl = encodeURIComponent(url);
     await page.goto(url, { waitUntil: "networkidle2" });
     await fs.mkdir("./out/" + encUrl, { recursive: true });
