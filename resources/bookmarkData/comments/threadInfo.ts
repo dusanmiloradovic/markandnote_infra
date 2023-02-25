@@ -18,6 +18,7 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { UpdateItemInput } from "@aws-sdk/client-dynamodb";
+import fnv1a from "@sindresorhus/fnv1a";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -83,6 +84,7 @@ export interface ThreadInfo {
   ownerName: string;
   threadId: string;
   pageTitle: string;
+  thumbnailKey?: string;
 }
 
 async function getUserNameFromUserId(user: string) {
@@ -253,8 +255,10 @@ async function extractThreadInfo(
       }
       threadInfo.ownerName =
         (await getUserNameFromUserId(threadInfo.owner)) ?? "";
+      threadInfo.thumbnailKey="thumbnails/"+fnv1a(siteurl,{size:128})+".jpg"
       return threadInfo;
     })
+
   );
   return rez.filter((x) => x !== null) as ThreadInfo[];
 }
