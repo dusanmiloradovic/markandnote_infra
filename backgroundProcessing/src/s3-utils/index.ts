@@ -8,7 +8,7 @@ import {
 } from "@aws-sdk/client-s3";
 import * as fs from "node:fs/promises";
 import { IFileResult } from "fast-mhtml";
-
+const md5 = require("md5");
 const client = new S3Client({ region: "us-east-1" });
 
 const bucketName: string = process.env.S3_BUCKET;
@@ -43,16 +43,15 @@ export async function uploadOneFile(
   await client.send(command);
 }
 
-async function getThumbnailFileName(pageUrl: string) {
-  const { default: fnv1a } = await import("@sindresorhus/fnv1a");
-  return fnv1a(pageUrl, { size: 128 }) + ".jpg"; //the file extension shouldn't matter for the browser, this is for the cloudfront to put the mimetype
+ function getThumbnailFileName(pageUrl: string) {
+  return md5(pageUrl) + ".jpg"; //the file extension shouldn't matter for the browser, this is for the cloudfront to put the mimetype
 }
 
 export async function uploadOneThumbnail(
   pageUrl: string,
   file: IFileResult
 ): Promise<void> {
-  const encUrl =await getThumbnailFileName(pageUrl);
+  const encUrl =getThumbnailFileName(pageUrl);
   const Key = `thumbnails/${encUrl}`;
   const getCommandInput: HeadObjectCommandInput = {
     Key,

@@ -18,7 +18,8 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { UpdateItemInput } from "@aws-sdk/client-dynamodb";
-import fnv1a from "@sindresorhus/fnv1a";
+
+const md5 = require("md5");
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -255,10 +256,9 @@ async function extractThreadInfo(
       }
       threadInfo.ownerName =
         (await getUserNameFromUserId(threadInfo.owner)) ?? "";
-      threadInfo.thumbnailKey="thumbnails/"+fnv1a(siteurl,{size:128})+".jpg"
+      threadInfo.thumbnailKey = "thumbnails/" + md5(siteurl) + ".jpg";
       return threadInfo;
     })
-
   );
   return rez.filter((x) => x !== null) as ThreadInfo[];
 }

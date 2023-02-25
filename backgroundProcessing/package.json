@@ -17,11 +17,12 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.193.0",
     "@aws-sdk/client-sqs": "^3.238.0",
-    "@sindresorhus/fnv1a": "^3.0.0",
+    "@types/md5": "^2.3.2",
     "dotenv": "^16.0.3",
     "express": "^4.17.1",
     "fast-mhtml": "^2.1.0",
     "image-thumbnail": "^1.0.15",
+    "md5": "^2.3.0",
     "puppeteer": "^18.0.5",
     "puppeteer-extra": "^3.3.4",
     "puppeteer-extra-plugin-stealth": "^2.11.1"
