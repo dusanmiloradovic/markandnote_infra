@@ -50,6 +50,9 @@ export async function receiveAndProcessThumbnailMessage() {
     console.log(`Received the thumbnail message ${message}`);
     let thumbnail = await createThumbnailFromImage(message);
     if (!thumbnail) {
+      console.log(
+        "Didn't get the image from the webpage, trying to create the thumbnail"
+      );
       thumbnail = await createThumbnail(message);
     }
     await uploadOneThumbnail(message, thumbnail);

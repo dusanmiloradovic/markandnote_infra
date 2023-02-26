@@ -198,6 +198,7 @@ export async function createThumbnailFromImage(
     await page.goto(url, {waitUntil: "networkidle2"});
   }catch(e){
     console.log("Error when getting the image for the thumbnail from the web page")
+    console.log(e);
   }
   return ret;
 }
