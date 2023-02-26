@@ -92,8 +92,20 @@ export class AppStack extends Stack {
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
     });
 
-    const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue");
-    const pageArchivalQueue = new sqs.Queue(this, "PageArchivalQueue");
+    const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");
+    const pageArchivalDLQ = new sqs.Queue(this, "PageArchivalDLQ");
+    const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue", {
+      deadLetterQueue: {
+        queue: thumbnailDLQ,
+        maxReceiveCount: 5,
+      },
+    });
+    const pageArchivalQueue = new sqs.Queue(this, "PageArchivalQueue", {
+      deadLetterQueue: {
+        queue: pageArchivalDLQ,
+        maxReceiveCount: 5,
+      },
+    });
 
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,

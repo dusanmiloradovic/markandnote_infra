@@ -11,7 +11,11 @@ import { createThumbnail, createThumbnailFromImage } from "../puppeteer-utils";
 const THUMBNAIL_QUEUE_URL = process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL = process.env.PAGE_ARCHIVAL_QUEUE_URL;
 
-const SQS = new SQSClient({ region: "us-east-1" });
+const SQS = new SQSClient({
+  region: "us-east-1",
+  retryMode: "standard",
+  maxAttempts: 3,
+});
 
 async function receiveAndProcessStringMessage(
   queueUrl: string,
