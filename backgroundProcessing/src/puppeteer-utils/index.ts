@@ -182,6 +182,8 @@ export async function createThumbnailFromImage(
   page.on("response", async (response) => {
     if (response.request().resourceType() === "image") {
       const file = await response.buffer();
+      console.log(`Got the image from response event ${file.length} `);
+      console.log(response.url());
       if (!(ret || file.length < 2048)) {
         ret = {
           type: "image/jpeg",
