@@ -5,10 +5,13 @@ import puppeteer from "puppeteer-extra";
 import { Parser } from "fast-mhtml";
 import imageThumbnail from "image-thumbnail";
 import { IFileResult } from "fast-mhtml";
-import {resolve} from "node:path";
+import { resolve } from "node:path";
 
 const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
+
+const AdblockerPlugin = require("puppeteer-extra-plugin-adblocker");
+puppeteer.use(AdblockerPlugin({ blockTrackers: true }));
 
 const minimal_args = [
   "--autoplay-policy=user-gesture-required",
@@ -120,26 +123,39 @@ export async function saveHtmlPage(url: string): Promise<string> {
 }
 
 async function extractImageThumbnail(path: string): Promise<IFileResult> {
-  const buffer: Buffer = await imageThumbnail(path,{ width: 300, height: 200,percentage:40});
+  const buffer: Buffer = await imageThumbnail(path, {
+    width: 300,
+    height: 225,
+    percentage: 40,
+  });
   const ret: IFileResult = {
     content: buffer,
     type: "img/jpeg",
-    filename: path
+    filename: path,
   };
   return ret;
   // TODO this gets the thumbnail of the page. Maybe the better idea is to have what Pocket has: find the first img link on the site and use that
+}
+
+async function createTempPageFolder(url: string) {
+  const encUrl = encodeURIComponent(url);
+  await fs.mkdir("./out/" + encUrl, { recursive: true });
+  return resolve("./out/" + encUrl);
+}
+
+async function removeTempPageFolder(url: string) {
+  const encUrl = encodeURIComponent(url);
+  await fs.rm("./out/" + encUrl, { recursive: true });
 }
 
 export async function createThumbnail(url: string): Promise<IFileResult> {
   try {
     const browser = await _browser;
     console.log("CREATING THE THUMBNAIL");
+    const pathAbs = await createTempPageFolder(url);
     const page = await browser.newPage();
-    await page.setViewport({width:1920, height:950});
-    const encUrl = encodeURIComponent(url);
+    await page.setViewport({ width: 1280, height: 960 });
     await page.goto(url, { waitUntil: "networkidle2" });
-    await fs.mkdir("./out/" + encUrl, { recursive: true });
-    const pathAbs=resolve("./out/"+encUrl);
     console.log("Created the temp path");
     console.log(pathAbs);
     const path = `${pathAbs}/screenshot.jpg`;
@@ -151,5 +167,29 @@ export async function createThumbnail(url: string): Promise<IFileResult> {
     console.log(`Error when creating the thumbnail ${url}`);
     console.error(ex);
     throw ex; //main function needs to handle the error
+  } finally {
+    await removeTempPageFolder(url);
   }
+}
+
+export async function createThumbnailFromImage(
+  url: string
+): Promise<IFileResult | null> {
+  const browser = await _browser;
+  console.log("Getting the thumbnail image from page");
+  const page = await browser.newPage();
+  let ret: IFileResult | null = null;
+  page.on("response", async (response) => {
+    if (response.request().resourceType() === "image") {
+      const file = await response.buffer();
+      if (!(ret || file.length < 2048)) {
+        ret = {
+          type: "image/jpeg",
+          content: file,
+          filename: "ignore",
+        };
+      }
+    }
+  });
+  return ret;
 }

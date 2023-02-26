@@ -43,4 +43,4 @@ setInterval(() => {
       console.log("Error while receiving the archive page message from the queue");
       console.log(err);
     });
-},30000);
+},1000);
