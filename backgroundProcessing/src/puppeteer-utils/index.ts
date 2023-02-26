@@ -175,24 +175,29 @@ export async function createThumbnail(url: string): Promise<IFileResult> {
 export async function createThumbnailFromImage(
   url: string
 ): Promise<IFileResult | null> {
-  const browser = await _browser;
-  console.log("Getting the thumbnail image from page");
-  const page = await browser.newPage();
   let ret: IFileResult | null = null;
-  page.on("response", async (response) => {
-    if (response.request().resourceType() === "image") {
-      const file = await response.buffer();
-      console.log(`Got the image from response event ${file.length} `);
-      console.log(response.url());
-      if (!(ret || file.length < 2048)) {
-        ret = {
-          type: "image/jpeg",
-          content: file,
-          filename: "ignore",
-        };
+  try {
+    const browser = await _browser;
+    console.log("Getting the thumbnail image from page");
+    const page = await browser.newPage();
+
+    page.on("response", async (response) => {
+      if (response.request().resourceType() === "image") {
+        const file = await response.buffer();
+        console.log(`Got the image from response event ${file.length} `);
+        console.log(response.url());
+        if (!(ret || file.length < 2048)) {
+          ret = {
+            type: "image/jpeg",
+            content: file,
+            filename: "ignore",
+          };
+        }
       }
-    }
-  });
-  await page.goto(url, { waitUntil: "networkidle2" });
+    });
+    await page.goto(url, {waitUntil: "networkidle2"});
+  }catch(e){
+    console.log("Error when getting the image for the thumbnail from the web page")
+  }
   return ret;
 }
