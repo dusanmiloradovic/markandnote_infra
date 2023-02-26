@@ -193,5 +193,6 @@ export async function createThumbnailFromImage(
       }
     }
   });
+  await page.goto(url, { waitUntil: "networkidle2" });
   return ret;
 }
