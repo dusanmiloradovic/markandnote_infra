@@ -6,7 +6,7 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { uploadOneThumbnail } from "../s3-utils/index";
-import { createThumbnail, createThumbnailFromImage } from "../puppeteer-utils";
+import { createThumbnail, createThumbnailFromImage, createThumbnailFromDataUrl } from "../puppeteer-utils";
 
 const THUMBNAIL_QUEUE_URL = process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL = process.env.PAGE_ARCHIVAL_QUEUE_URL;
@@ -21,6 +21,18 @@ async function receiveAndProcessStringMessage(
   queueUrl: string,
   handler: (message: string) => Promise<void>
 ) {
+  return receiveAndProcessObjectMessage<string>(
+    queueUrl,
+    (s: string) => s,
+    handler
+  );
+}
+
+async function receiveAndProcessObjectMessage<T>(
+  queueUrl: string,
+  parseMessage: (messageString: string) => T,
+  handler: (message: T) => Promise<void>
+) {
   const receiveCommandInput: ReceiveMessageCommandInput = {
     QueueUrl: queueUrl,
   };
@@ -32,9 +44,9 @@ async function receiveAndProcessStringMessage(
   }
   for (const m of receiveMessageCommandOutput.Messages) {
     const messageHandle = m.ReceiptHandle;
-    const pageUrl = m.Body;
+    const handlerArgument = parseMessage(m.Body);
     try {
-      await handler(pageUrl);
+      await handler(handlerArgument);
     } catch (e) {
       //this is just for development purposes, we need to have the proper dlq here
       console.log(`SQS handler failure`);
@@ -45,7 +57,6 @@ async function receiveAndProcessStringMessage(
       ReceiptHandle: messageHandle,
     };
     await SQS.send(new DeleteMessageCommand(deleteMessageCommandInput));
-    console.log(`Message with the ${pageUrl} deleted`);
   }
 }
 
@@ -63,6 +74,21 @@ export async function receiveAndProcessThumbnailMessage() {
   };
 
   return await receiveAndProcessStringMessage(THUMBNAIL_QUEUE_URL, handler);
+}
+
+export interface BrowserThumbnail{
+  url:string,
+  imageData: string;
+}
+
+export async function receiveAndProcessThumbnailBrowserMessage() {
+  async function handler(message:BrowserThumbnail) {
+    const thumbnail=await createThumbnailFromDataUrl(message.imageData);
+    await uploadOneThumbnail(message.url,thumbnail);
+  }
+
+  // full browser image comes from the
+    return await receiveAndProcessObjectMessage<BrowserThumbnail>(THUMBNAIL_QUEUE_URL,JSON.parse,handler);
 }
 
 export async function receiveAndProcessArchivePageMessage() {

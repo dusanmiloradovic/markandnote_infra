@@ -137,7 +137,8 @@ export async function startPublicThread(
     };
 
     await putThreadInfo(siteurl, threadId, user, threadInfo);
-    await postUrlToThumbnailQueue(siteurl);
+    // await postUrlToThumbnailQueue(siteurl);
+    // Instead, we use the direct upload form the browser. Keep it commented just in case
 
     return threadInfo;
   } catch (e) {
@@ -179,7 +180,8 @@ export async function startPrivateThread(
     pageTitle,
   };
   await putThreadInfo(siteurl, threadId, user, threadInfo);
-  await postUrlToThumbnailQueue(siteurl);
+  // await postUrlToThumbnailQueue(siteurl);
+  // Instead, we use the direct upload form the browser. Keep it commented just in case
   await postUrlToPageArchivalQueue(siteurl);
   // TODO check does user has permissions to archive page and access archived pages
   return threadInfo;

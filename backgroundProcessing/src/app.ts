@@ -2,7 +2,10 @@ import * as dotenv from "dotenv";
 
 dotenv.config();
 import express from "express";
-import {receiveAndProcessArchivePageMessage, receiveAndProcessThumbnailMessage} from "./sqs-reveivers";
+import {
+  receiveAndProcessArchivePageMessage,
+  receiveAndProcessThumbnailBrowserMessage
+} from "./sqs-reveivers";
 import {saveHtmlPage} from "./puppeteer-utils";
 
 const app = express();
@@ -31,7 +34,7 @@ app.listen(port, () => {
 });
 
 setInterval(() => {
-  receiveAndProcessThumbnailMessage()
+  receiveAndProcessThumbnailBrowserMessage()
     .then(() => {})
     .catch((err) => {
       console.log("Error while receiving the thumbnail message from the queue");

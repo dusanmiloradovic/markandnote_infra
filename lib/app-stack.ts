@@ -18,6 +18,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { uploadBrowserThumbnail } from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -317,8 +318,29 @@ export class AppStack extends Stack {
       },
     });
 
-    userDataTable.grantReadWriteData(verifyUserF);
-    verifyUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    const uploadBrowserThumbnailF = new NodejsFunction(
+      this,
+      "uploadBrowserThumbnail",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "uploadBrowserThumbnail",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          USER_DATA_TABLE: userDataTable.tableName,
+          USER_POOL_ID: process.env.USER_POOL_ID!,
+          USER_POOL_NAME: process.env.USER_POOL_NAME!,
+          THUMBNAIL_QUEUE: thumbnailQueue.queueUrl,
+        },
+      }
+    );
+
+    uploadBrowserThumbnailF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
@@ -369,6 +391,11 @@ export class AppStack extends Stack {
       "verifyUserF",
       verifyUserF
     );
+    
+    const uploadBrowserThumbnailIntegration=new HttpLambdaIntegration(
+      "uploadBrowserThumbnailF",
+      uploadBrowserThumbnailF
+    )
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -440,6 +467,13 @@ export class AppStack extends Stack {
       integration: verifyUserIntegration,
       authorizer,
     });
+    
+    httpApi.addRoutes({
+      path:"/upload-browser-thumbnail",
+      methods: [HttpMethod.POST],
+      integration: uploadBrowserThumbnailIntegration,
+      authorizer,
+    });
 
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
@@ -469,6 +503,7 @@ export class AppStack extends Stack {
       })
     );
     thumbnailQueue.grantSendMessages(startThreadF);
+    thumbnailQueue.grantSendMessages(uploadBrowserThumbnailF);
     pageArchivalQueue.grantSendMessages(startThreadF);
 
     new CfnOutput(this, "thumbnailQueueArn", {

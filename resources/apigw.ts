@@ -29,6 +29,7 @@ import {
 } from "./bookmarkData/comments/threadInfo";
 import { inviteToAThread } from "./bookmarkData/invite";
 import { checkIfUserInDb } from "./bookmarkData/userCheck";
+import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -264,8 +265,12 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
     };
   }
 
-  const pageTitle = qryParams["pageTitle"]??url;
-  const threadInfo = await getPublicThreadAndStartIfNotExists(user, url,pageTitle);
+  const pageTitle = qryParams["pageTitle"] ?? url;
+  const threadInfo = await getPublicThreadAndStartIfNotExists(
+    user,
+    url,
+    pageTitle
+  );
   return {
     statusCode: 200,
     body: JSON.stringify(threadInfo),
@@ -289,6 +294,17 @@ export const verifyUser = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   await checkIfUserInDb(event);
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
+  };
+};
+
+export const uploadBrowserThumbnail = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const { url, imageData } = JSON.parse(event.body!);
+  await sendThumbnailDataToProcessing(url, imageData);
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),

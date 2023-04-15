@@ -155,7 +155,7 @@ export async function createThumbnail(url: string): Promise<IFileResult> {
     const pathAbs = await createTempPageFolder(url);
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 960 });
-    await page.goto(url, { waitUntil: "networkidle2" ,timeout:180000});
+    await page.goto(url, { waitUntil: "networkidle2", timeout: 180000 });
     console.log("Created the temp path");
     console.log(pathAbs);
     const path = `${pathAbs}/screenshot.jpg`;
@@ -193,10 +193,24 @@ export async function createThumbnailFromImage(
         }
       }
     });
-    await page.goto(url, {waitUntil: "networkidle2",timeout:180000});
-  }catch(e){
-    console.log("Error when getting the image for the thumbnail from the web page")
+    await page.goto(url, { waitUntil: "networkidle2", timeout: 180000 });
+  } catch (e) {
+    console.log(
+      "Error when getting the image for the thumbnail from the web page"
+    );
     console.log(e);
   }
   return ret;
+}
+
+export async function createThumbnailFromDataUrl(
+  dataUrl: string
+): Promise<IFileResult | null> {
+  const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
+  const buffer = Buffer.from(base64Data, "base64");
+  return {
+    type: "image/jpeg",
+    content: buffer,
+    filename: "ignore",
+  };
 }
