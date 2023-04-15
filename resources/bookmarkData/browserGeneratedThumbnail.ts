@@ -1,4 +1,4 @@
-import {SendMessageCommand, SendMessageCommandInput, SQSClient} from "@aws-sdk/client-sqs/dist-types/index";
+import {SendMessageCommand, SendMessageCommandInput, SQSClient} from "@aws-sdk/client-sqs";
 
 const SQS = new SQSClient({ region: "us-east-1" });
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
