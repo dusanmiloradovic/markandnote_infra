@@ -240,6 +240,7 @@ async function extractThreadInfo(
 ): Promise<ThreadInfo[]> {
   const rez = await Promise.all(
     output.Items!.map(async (item) => {
+      console.log(item);
       const threadId: string = item.threadId;
       const siteurl: string = item.siteurl;
       if (!siteurl || !threadId) {
@@ -347,7 +348,7 @@ export async function getListOfThreadForUser(
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
-  console.log("Got the list of allowed threads");
+  console.log(`Got the list of allowed threads ${output.Items.length}`);
   return await extractThreadInfo(output);
 }
 

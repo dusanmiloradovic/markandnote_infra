@@ -95,7 +95,7 @@ export class AppStack extends Stack {
 
     threadAccessTable.addLocalSecondaryIndex({
       indexName: "ThreadAccessSorted",
-      projectionType: dynamodb.ProjectionType.KEYS_ONLY,
+      projectionType: dynamodb.ProjectionType.ALL,
       sortKey: { name:"createdOn",type: dynamodb.AttributeType.NUMBER},
     });
 
