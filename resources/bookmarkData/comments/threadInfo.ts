@@ -68,6 +68,7 @@ async function putThreadInfo(
       user,
       threadId,
       siteurl: url,
+      createdOn: new Date().getTime(),
     },
   };
 
@@ -336,9 +337,11 @@ export async function getListOfThreadForUser(
   console.log("Getting the list of allowed threads for the user");
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadAccessTable,
+    IndexName: "ThreadAccessSorted",
     KeyConditionExpression: "#user = :user",
     ExpressionAttributeValues: { ":user": user },
     ExpressionAttributeNames: { "#user": "user" },
+    ScanIndexForward: false, //the newest itmes come first
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {

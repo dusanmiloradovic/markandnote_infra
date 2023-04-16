@@ -93,6 +93,12 @@ export class AppStack extends Stack {
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
     });
 
+    threadAccessTable.addLocalSecondaryIndex({
+      indexName: "ThreadAccessSorted",
+      projectionType: dynamodb.ProjectionType.KEYS_ONLY,
+      sortKey: { name:"createdOn",type: dynamodb.AttributeType.NUMBER},
+    });
+
     const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");
     const pageArchivalDLQ = new sqs.Queue(this, "PageArchivalDLQ");
     const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue", {
