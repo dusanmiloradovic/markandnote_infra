@@ -6,6 +6,7 @@ import { Parser } from "fast-mhtml";
 import imageThumbnail from "image-thumbnail";
 import { IFileResult } from "fast-mhtml";
 import { resolve } from "node:path";
+import axios from "axios";
 
 const StealthPlugin = require("puppeteer-extra-plugin-stealth");
 puppeteer.use(StealthPlugin());
@@ -206,8 +207,20 @@ export async function createThumbnailFromImage(
 export async function createThumbnailFromDataUrl(
   dataUrl: string
 ): Promise<IFileResult | null> {
+
   const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
   const buffer = Buffer.from(base64Data, "base64");
+  return {
+    type: "image/jpeg",
+    content: buffer,
+    filename: "ignore",
+  };
+}
+
+export async function extractThumbnailDirectlyFromUrl(url: string){
+  // lots of issues so far in creating the thumbnail from the page, instead we here will have the thumbnail url sent from the page
+  const response = await axios.get(url,{responseType:"arraybuffer"});
+  const buffer = Buffer.from( new Uint8Array(response.data) );
   return {
     type: "image/jpeg",
     content: buffer,

@@ -6,7 +6,7 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { uploadOneThumbnail } from "../s3-utils/index";
-import { createThumbnail, createThumbnailFromImage, createThumbnailFromDataUrl } from "../puppeteer-utils";
+import { extractThumbnailDirectlyFromUrl } from "../puppeteer-utils";
 
 const THUMBNAIL_QUEUE_URL = process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL = process.env.PAGE_ARCHIVAL_QUEUE_URL;
@@ -66,7 +66,7 @@ export interface BrowserThumbnail{
 
 export async function receiveAndProcessThumbnailBrowserMessage() {
   async function handler(message:BrowserThumbnail) {
-    const thumbnail=await createThumbnailFromDataUrl(message.imageData);
+    const thumbnail=await extractThumbnailDirectlyFromUrl(message.imageData);
     await uploadOneThumbnail(message.url,thumbnail);
   }
 

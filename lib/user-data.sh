@@ -18,7 +18,7 @@ nvm use 16
 echo node -v
 #gitlab pat glpat-***REMOVED***
 cd ~
-echo "why" > qw131.txt
+echo "why" > qw132.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
 cd docbookmark-infra/backgroundProcessing
