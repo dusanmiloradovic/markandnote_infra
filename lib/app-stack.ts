@@ -324,6 +324,9 @@ export class AppStack extends Stack {
       },
     });
 
+    userDataTable.grantReadWriteData(verifyUserF);
+    verifyUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     const uploadBrowserThumbnailF = new NodejsFunction(
       this,
       "uploadBrowserThumbnail",
