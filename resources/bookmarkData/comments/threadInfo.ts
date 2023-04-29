@@ -243,7 +243,8 @@ async function extractThreadInfo(
       console.log(item);
       const threadId: string = item.threadId;
       const siteurl: string = item.siteurl;
-      if (!siteurl || !threadId) {
+      const paused:boolean=item.paused;
+      if (!siteurl || !threadId || paused) {
         return null;
       }
       console.log(`Extracting the ThreadInfo for ${threadId} and ${siteurl}`);
@@ -290,7 +291,8 @@ export async function hasAccessToThread(
 
 export async function getListOfThreads(
   user: string,
-  siteurl: string
+  siteurl: string,
+  includeForgotten?: boolean
 ): Promise<ThreadInfo[]> {
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: tagThreadTable,
@@ -309,8 +311,9 @@ export async function getListOfThreads(
 
   for (const item of output.Items) {
     const threadId: string = item.threadId;
-    let access = await hasAccessToThread(user, threadId);
-    if (threadId.endsWith("_public")) {
+    const paused:boolean=!includeForgotten && item.paused
+    let access = !paused && await hasAccessToThread(user, threadId);
+    if (!paused && threadId.endsWith("_public")) {
       console.log("Granting the access to the public thread to the user");
       if (!access) {
         await addUserToAThread(user, siteurl, threadId);
@@ -388,3 +391,19 @@ export async function visitThread(user: string, threadId: string) {
   };
   await ddbDocClient.send(new UpdateCommand(updateItemInput));
 }
+
+export async function toggleForgetAllDiscussionsForSite(user: string, url: string, forget:boolean) {
+  const threads = await getListOfThreads(user, url,true);
+  await Promise.all(
+    threads.map(async (t) => {
+      const updateCommand: UpdateCommandInput = {
+        TableName: threadAccessTable,
+        Key: { user, threadId: t.threadId },
+        UpdateExpression: "SET paused=:paused",
+        ExpressionAttributeValues: { ":paused": forget },
+      };
+      return await ddbDocClient.send(new UpdateCommand(updateCommand));
+    })
+  );
+}
+

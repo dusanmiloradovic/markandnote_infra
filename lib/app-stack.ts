@@ -96,7 +96,7 @@ export class AppStack extends Stack {
     threadAccessTable.addLocalSecondaryIndex({
       indexName: "ThreadAccessSorted",
       projectionType: dynamodb.ProjectionType.ALL,
-      sortKey: { name:"createdOn",type: dynamodb.AttributeType.NUMBER},
+      sortKey: { name: "createdOn", type: dynamodb.AttributeType.NUMBER },
     });
 
     const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");
@@ -349,6 +349,30 @@ export class AppStack extends Stack {
       }
     );
 
+    const toggleForgetSiteDiscussionsF = new NodejsFunction(
+      this,
+      "toggleForgetSiteDiscussions",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "toggleForgetSiteDiscussions",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          TAG_THREAD_TABLE: tagThreadTable.tableName,
+          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          USER_POOL_ID: process.env.USER_POOL_ID!,
+          USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        },
+      }
+    );
+
+    tagThreadTable.grantReadData(toggleForgetSiteDiscussionsF);
+    threadAccessTable.grantReadWriteData(toggleForgetSiteDiscussionsF);
     uploadBrowserThumbnailF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -400,11 +424,17 @@ export class AppStack extends Stack {
       "verifyUserF",
       verifyUserF
     );
-    
-    const uploadBrowserThumbnailIntegration=new HttpLambdaIntegration(
+
+    const uploadBrowserThumbnailIntegration = new HttpLambdaIntegration(
       "uploadBrowserThumbnailF",
       uploadBrowserThumbnailF
-    )
+    );
+
+    const toggleForgetSiteDiscussionsIntegration = new HttpLambdaIntegration(
+      "toggleForgetSiteDiscussions",
+      toggleForgetSiteDiscussionsF
+    );
+
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -476,11 +506,18 @@ export class AppStack extends Stack {
       integration: verifyUserIntegration,
       authorizer,
     });
-    
+
     httpApi.addRoutes({
-      path:"/upload-browser-thumbnail",
+      path: "/upload-browser-thumbnail",
       methods: [HttpMethod.POST],
       integration: uploadBrowserThumbnailIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/toggle-forget-site-discussions",
+      methods: [HttpMethod.POST],
+      integration: toggleForgetSiteDiscussionsIntegration,
       authorizer,
     });
 

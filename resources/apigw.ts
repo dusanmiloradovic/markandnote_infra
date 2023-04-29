@@ -24,7 +24,7 @@ import {
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
   startPrivateThread,
-  startPublicThread,
+  startPublicThread, toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
 import { inviteToAThread } from "./bookmarkData/invite";
@@ -305,6 +305,19 @@ export const uploadBrowserThumbnail = async (
 ): Promise<APIGatewayProxyResultV2> => {
   const { url, imageData } = JSON.parse(event.body!);
   await sendThumbnailDataToProcessing(url, imageData);
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
+  };
+};
+
+export const toggleForgetSiteDiscussions = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const body = event.body;
+  const {url,pause} = JSON.parse(body!);
+  await toggleForgetAllDiscussionsForSite(user,url,pause);
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),
