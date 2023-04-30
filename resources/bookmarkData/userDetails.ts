@@ -88,6 +88,7 @@ export async function getUserDetailsFromApiEvent(
   if (!token) {
     return null;
   }
+  token=token.replace("Bearer ","");
   let userDetails = await getUserDetailsFromCognito(token);
   console.log(userDetails);
   userDetails.userid = user;
