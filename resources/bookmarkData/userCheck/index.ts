@@ -24,10 +24,12 @@ const TableName = process.env.USER_DATA_TABLE;
 export async function checkIfUserInDb(
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ) {
+  console.log(event);
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
     throw new Error("Not a valid user");
   }
+  console.log(userDetails);
   const getCommandInput: GetCommandInput = {
     TableName,
     Key: {
