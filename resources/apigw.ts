@@ -24,7 +24,8 @@ import {
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
   startPrivateThread,
-  startPublicThread, toggleForgetAllDiscussionsForSite,
+  startPublicThread,
+  toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
 import { inviteToAThread } from "./bookmarkData/invite";
@@ -282,8 +283,15 @@ export const inviteUserToAThread = async (
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const body = event.body;
-  const { email, threadId, url, message } = JSON.parse(body!!);
-  const userId = await inviteToAThread(user, email, url, threadId, message);
+  const { email, threadId, url, message, invitedUser } = JSON.parse(body!!);
+  const userId = await inviteToAThread(
+    user,
+    url,
+    threadId,
+    message,
+    email,
+    invitedUser
+  );
   return {
     statusCode: 200,
     body: JSON.stringify(userId),
@@ -316,8 +324,8 @@ export const toggleForgetSiteDiscussions = async (
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const body = event.body;
-  const {url,pause} = JSON.parse(body!);
-  await toggleForgetAllDiscussionsForSite(user,url,pause);
+  const { url, pause } = JSON.parse(body!);
+  await toggleForgetAllDiscussionsForSite(user, url, pause);
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),

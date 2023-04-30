@@ -59,16 +59,16 @@ export async function getUserDetailsFromCognito(
 
 export async function getCognitoUserNameFromEmail(
   email: string
-): Promise<string | null> {
+): Promise<string | undefined> {
   const listUsersParams: ListUsersRequest = {
     UserPoolId: USER_POOL_ID,
     Filter: `email = "${email}"`,
   };
   const listUsers = await cognito.send(new ListUsersCommand(listUsersParams));
   if (!listUsers || !listUsers.Users || listUsers.Users.length === 0) {
-    return null;
+    return undefined;
   }
-  return listUsers.Users[0].Username ?? null;
+  return listUsers.Users[0].Username ?? undefined;
 }
 
 export const WRONG_USER_RESPONSE = {
@@ -130,3 +130,4 @@ export async function getDisplayNameFromUserId(userId: string){
   }
   return displayName;
 }
+

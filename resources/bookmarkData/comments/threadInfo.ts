@@ -243,7 +243,7 @@ async function extractThreadInfo(
       console.log(item);
       const threadId: string = item.threadId;
       const siteurl: string = item.siteurl;
-      const paused:boolean=item.paused;
+      const paused: boolean = item.paused;
       if (!siteurl || !threadId || paused) {
         return null;
       }
@@ -311,8 +311,8 @@ export async function getListOfThreads(
 
   for (const item of output.Items) {
     const threadId: string = item.threadId;
-    const paused:boolean=!includeForgotten && item.paused
-    let access = !paused && await hasAccessToThread(user, threadId);
+    const paused: boolean = !includeForgotten && item.paused;
+    let access = !paused && (await hasAccessToThread(user, threadId));
     if (!paused && threadId.endsWith("_public")) {
       console.log("Granting the access to the public thread to the user");
       if (!access) {
@@ -392,8 +392,12 @@ export async function visitThread(user: string, threadId: string) {
   await ddbDocClient.send(new UpdateCommand(updateItemInput));
 }
 
-export async function toggleForgetAllDiscussionsForSite(user: string, url: string, forget:boolean) {
-  const threads = await getListOfThreads(user, url,true);
+export async function toggleForgetAllDiscussionsForSite(
+  user: string,
+  url: string,
+  forget: boolean
+) {
+  const threads = await getListOfThreads(user, url, true);
   await Promise.all(
     threads.map(async (t) => {
       const updateCommand: UpdateCommandInput = {
@@ -407,3 +411,40 @@ export async function toggleForgetAllDiscussionsForSite(user: string, url: strin
   );
 }
 
+export async function isOwner(user: string, url: string, threadId: string) {
+  const getCommandInput: GetCommandInput = {
+    TableName: tagThreadTable,
+    Key: { siteurl: url, threadId },
+  };
+  const result = await ddbDocClient.send(new GetCommand(getCommandInput));
+  if (!result?.Item?.threadInfo?.owner) {
+    return false;
+  }
+  return result.Item.threadInfo.owner === user;
+}
+
+export async function getThreadInfo(
+  user: string,
+  threadId: string
+): Promise<ThreadInfo | undefined> {
+  const rez = await ddbDocClient.send(
+    new GetCommand({
+      TableName: threadAccessTable,
+      Key: {
+        user,
+        threadId,
+      },
+    })
+  );
+  if (!rez.Item) {
+    return undefined;
+  }
+  const siteurl = rez.Item.siteurl;
+  const threadAccessOutput = await ddbDocClient.send(
+    new GetCommand({
+      TableName: tagThreadTable,
+      Key: { siteurl, threadId },
+    })
+  );
+  return threadAccessOutput?.Item?.threadInfo;
+}

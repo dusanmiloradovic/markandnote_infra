@@ -99,6 +99,23 @@ export class AppStack extends Stack {
       sortKey: { name: "createdOn", type: dynamodb.AttributeType.NUMBER },
     });
 
+    const threadShareTable = new dynamodb.Table(this, "TreadShareTable", {
+      partitionKey: {
+        name: "invitedUser",
+        type: dynamodb.AttributeType.STRING,
+      },
+      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
+    });
+
+    threadShareTable.addGlobalSecondaryIndex({
+      indexName: "InvitedUsers",
+      partitionKey: {
+        name: "owner",
+        type: dynamodb.AttributeType.STRING,
+      },
+      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
+    });
+
     const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");
     const pageArchivalDLQ = new sqs.Queue(this, "PageArchivalDLQ");
     const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue", {
