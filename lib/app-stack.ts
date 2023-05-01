@@ -113,7 +113,8 @@ export class AppStack extends Stack {
         name: "owner",
         type: dynamodb.AttributeType.STRING,
       },
-      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
+      projectionType: dynamodb.ProjectionType.ALL,
+      sortKey: { name: "sentDate", type: dynamodb.AttributeType.NUMBER },
     });
 
     const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");

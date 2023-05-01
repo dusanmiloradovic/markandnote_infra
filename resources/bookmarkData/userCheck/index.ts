@@ -74,17 +74,21 @@ export async function checkIfUserInDb(
   }
 }
 
-export async function getEmailFromUserDataTable(userId: string) {
+export async function getAttributeFromUserDataTable(userId:string, attributeName:string){
   const res = await ddbDocClient.send(
-    new QueryCommand({
-      TableName,
-      KeyConditionExpression: "#user=:user",
-      ExpressionAttributeNames: { "#user": "user" },
-      ExpressionAttributeValues: { ":user": userId },
-    })
+      new QueryCommand({
+        TableName,
+        KeyConditionExpression: "#user=:user",
+        ExpressionAttributeNames: { "#user": "user" },
+        ExpressionAttributeValues: { ":user": userId },
+      })
   );
   if (!res?.Items || res.Items!.length === 0) {
     return undefined;
   }
-  return res.Items[0].email;
+  return res.Items[0][attributeName];
+}
+
+export async function getEmailFromUserDataTable(userId: string) {
+  return getAttributeFromUserDataTable(userId,"email");
 }

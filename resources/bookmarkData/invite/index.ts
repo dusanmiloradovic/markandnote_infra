@@ -8,18 +8,21 @@ import {
   getThreadInfo,
   hasAccessToThread,
   isOwner,
+  ThreadInfo,
 } from "../comments/threadInfo";
 import { sendInviteToThread } from "../utils/ses";
 import {
   PutCommand,
   PutCommandInput,
+  QueryCommand,
   UpdateCommand,
   UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 // @ts-ignore
 import { randomUUID } from "crypto";
-import {getEmailFromUserDataTable} from "../userCheck";
+import {getAttributeFromUserDataTable, getEmailFromUserDataTable} from "../userCheck";
+
 
 const threadShareTable = process.env.THREAD_SHARE_TABLE;
 
@@ -28,28 +31,27 @@ export async function inviteToAThread(
   url: string,
   threadId: string,
   messageFromInviter?: string,
-  email?:string,
-  invitedUser?:string,//It neither email nor invitedUser is sent we don't send the email, just create the link
+  email?: string,
+  invitedUser?: string //It neither email nor invitedUser is sent we don't send the email, just create the link
 ) {
-  // TODO this has to check the existence of the users in cognito. If the user exists, it should just
-  // call addUserToAThread function, and send an email to the user
-  // if not, it should create pre-signed url or something like that to onboard the user and guide him to create an account
-  //once he creates an account, it shows him the invite page in the web application, and when he clicks on it, it actually goes there
-  // there should be a list of contacts for every user, which will be presented on the front end as a choice for a user
-
-  let _email:string|undefined;
-  let _invitedUser:string|undefined;
-  if (invitedUser){
+  let _email: string | undefined;
+  let _invitedUser: string | undefined;
+  if (invitedUser) {
     //we know the user id (got it from the lookup) of the user we already sent the link to
-    _email=await getEmailFromUserDataTable(invitedUser);
-  }else if (email){
+    _email = await getEmailFromUserDataTable(invitedUser);
+  } else if (email) {
     _invitedUser = await getCognitoUserNameFromEmail(email);
-    _email=email;
+    _email = email;
   }
   const displayName = (await getDisplayNameFromUserId(user)) ?? user;
-  const retUserId=await insertInvite(user,url,threadId,_invitedUser);
+  const retUserId = await insertInvite(user, url, threadId, _invitedUser);
   if (_email) {
-    await sendInviteToThread(_email, url, messageFromInviter??"", displayName);
+    await sendInviteToThread(
+      _email,
+      url,
+      messageFromInviter ?? "",
+      displayName
+    );
   }
   return retUserId;
 }
@@ -90,7 +92,6 @@ export async function insertInvite(
       threadId,
       invitedUser,
       sentDate: new Date().getTime(),
-      accepted: false,
     },
   };
 
@@ -130,4 +131,79 @@ export async function acceptOrRejectInvite(
     }
     await addUserToAThread(user, siteurl, threadId);
   }
+}
+
+export async function getAllInvites(user: string): Promise<ThreadInfo[]> {
+  //find all the threads user has been invited to
+  //The temporary user can also be passed (in case we send the invite link manually)
+  const result = await ddbDocClient.send(
+    new QueryCommand({
+      TableName: threadShareTable,
+      KeyConditionExpression: "invitedUser = :invitedUser",
+      FilterExpression: "attribute_not_exist(accepted)",
+      ExpressionAttributeValues: {
+        ":invitedUser": user,
+      },
+    })
+  );
+  if (!result?.Items || result.Items?.length === 0) {
+    return [];
+  }
+  const rez = await Promise.all(
+    result.Items.map(async (item) => {
+      return await getThreadInfo(user, item.threadId);
+    })
+  );
+  return rez.filter((r) => !!r) as ThreadInfo[];
+}
+
+type ThreadWithInvite = ThreadInfo & {
+  sentDate: number;
+  accepted: boolean;
+  declined: boolean; //because in dynamodb accepted may not exist, meaning neither accepted or rejecetd
+  invitedUser: {
+    userId: string;
+    displayName?: string;
+  };
+};
+
+export async function getInvitedUsers(
+  user: string
+): Promise<ThreadWithInvite[]> {
+  //this is for the inviter to see the status of his invites
+  const queryCommand: QueryCommand = new QueryCommand({
+    TableName: threadShareTable,
+    IndexName: "InvitedUsers",
+    KeyConditionExpression: "#owner = :owner",
+    ExpressionAttributeValues: { ":owner": user },
+    ExpressionAttributeNames: { "#owner": "owner" },
+    ScanIndexForward: false, //the newest itmes come first
+  });
+  const result = await ddbDocClient.send(queryCommand);
+  if (!result?.Items) {
+    return [];
+  }
+  const rez: (ThreadWithInvite | undefined)[] = await Promise.all(
+    result.Items.map(async (r) => {
+      const threadInfo: ThreadInfo | undefined = await getThreadInfo(
+        user,
+        r.threadId
+      );
+      if (!threadInfo) {
+        return undefined;
+      }
+      const rt: ThreadWithInvite = {
+        ...threadInfo,
+        sentDate: r.sentDate,
+        accepted: !!r.accepted,
+        declined: !r.accepted,
+        invitedUser:{
+          userId: r.invitedUser,
+          displayName:await getAttributeFromUserDataTable(r.invitedUser,"displayName")
+        }
+      };
+      return rt;
+    })
+  );
+  return rez.filter((r) => !!r) as ThreadWithInvite[];
 }

@@ -82,15 +82,12 @@ export async function getUserDetailsFromApiEvent(
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<UserDetails | null> {
   const user = getUserFromApiEvent(event);
-  console.log(`1 ${user}`);
   let token: string = event.headers.authorization!;
-  console.log(`2 ${token}`);
   if (!token) {
     return null;
   }
   token=token.replace("Bearer ","");
   let userDetails = await getUserDetailsFromCognito(token);
-  console.log(userDetails);
   userDetails.userid = user;
   return userDetails;
 }
