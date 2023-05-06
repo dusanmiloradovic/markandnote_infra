@@ -28,7 +28,11 @@ import {
   toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
-import { acceptOrRejectInvite, inviteToAThread } from "./bookmarkData/invite";
+import {
+  acceptOrRejectInvite,
+  getAllInvites,
+  inviteToAThread,
+} from "./bookmarkData/invite";
 import { checkIfUserInDb } from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 
@@ -307,7 +311,24 @@ export const acceptOrRejectThreadInvite = async (
   await acceptOrRejectInvite(user, invitedUser, threadId, accept);
   return {
     statusCode: 200,
-    body: "OK",
+    body: JSON.stringify("OK"),
+  };
+};
+
+export const getThreadInvites = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const invitedUser = qryParams["user"];
+  //we can list the invites for the temporary user as well.
+  // TODO change the function to check if the user is temporary or not
+  const _user = invitedUser ?? user;
+  const invites = await getAllInvites(_user);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(invites),
   };
 };
 

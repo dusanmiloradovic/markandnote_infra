@@ -310,11 +310,36 @@ export class AppStack extends Stack {
     userDataTable.grantReadData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
-    const acceptOrRejectThreadInviteF = new NodejsFunction(this, "acceptOrRejectThreadInvite", {
+    const acceptOrRejectThreadInviteF = new NodejsFunction(
+      this,
+      "acceptOrRejectThreadInvite",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "acceptOrRejectThreadInvite",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          THREAD_SHARE_TABLE: threadShareTable.tableName,
+          TAG_THREAD_TABLE: tagThreadTable.tableName,
+        },
+      }
+    );
+
+    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInviteF);
+    threadShareTable.grantReadWriteData(acceptOrRejectThreadInviteF);
+    tagThreadTable.grantReadData(acceptOrRejectThreadInviteF);
+
+    const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "acceptOrRejectThreadInvite",
+      handler: "getThreadInvites",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
@@ -327,9 +352,9 @@ export class AppStack extends Stack {
       },
     });
 
-    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInviteF);
-    threadShareTable.grantReadWriteData(acceptOrRejectThreadInviteF);
-    tagThreadTable.grantReadData(acceptOrRejectThreadInviteF);
+    threadAccessTable.grantReadData(getThreadInvitesF);
+    threadShareTable.grantReadData(getThreadInvitesF);
+    tagThreadTable.grantReadData(getThreadInvitesF);
 
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
@@ -453,9 +478,14 @@ export class AppStack extends Stack {
     );
 
     const acceptOrRejectThreadInviteIntegration = new HttpLambdaIntegration(
-        "acceptOrRejectThreadInviteF",
-        acceptOrRejectThreadInviteF
-    )
+      "acceptOrRejectThreadInviteF",
+      acceptOrRejectThreadInviteF
+    );
+
+    const getThreadInvitesIntegration = new HttpLambdaIntegration(
+      "getThreadInvites",
+      getThreadInvitesF
+    );
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
       visitThreadF
@@ -541,11 +571,18 @@ export class AppStack extends Stack {
     });
 
     httpApi.addRoutes({
-      path:"accept-or-reject-thread-invitation",
+      path: "accept-or-reject-thread-invitation",
       methods: [HttpMethod.POST],
       integration: acceptOrRejectThreadInviteIntegration,
       authorizer,
-    })
+    });
+
+    httpApi.addRoutes({
+      path: "get-invites",
+      methods: [HttpMethod.GET],
+      integration: getThreadInvitesIntegration,
+      authorizer,
+    });
 
     httpApi.addRoutes({
       path: "/visit-thread",
