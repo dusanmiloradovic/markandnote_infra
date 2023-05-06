@@ -28,7 +28,7 @@ import {
   toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
-import { inviteToAThread } from "./bookmarkData/invite";
+import { acceptOrRejectInvite, inviteToAThread } from "./bookmarkData/invite";
 import { checkIfUserInDb } from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 
@@ -295,6 +295,19 @@ export const inviteUserToAThread = async (
   return {
     statusCode: 200,
     body: JSON.stringify(userId),
+  };
+};
+
+export const acceptOrRejectThreadInvite = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const body = event.body;
+  const { invitedUser, threadId, accept } = JSON.parse(body!!);
+  await acceptOrRejectInvite(user, invitedUser, threadId, accept);
+  return {
+    statusCode: 200,
+    body: "OK",
   };
 };
 

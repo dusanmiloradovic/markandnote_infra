@@ -299,12 +299,37 @@ export class AppStack extends Stack {
       },
       environment: {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_SHARE_TABLE: threadShareTable.tableName,
+        USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
     threadAccessTable.grantReadWriteData(inviteUserF);
+    threadShareTable.grantReadWriteData(inviteUserF);
+    userDataTable.grantReadData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const acceptOrRejectThreadInviteF = new NodejsFunction(this, "acceptOrRejectThreadInvite", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "acceptOrRejectThreadInvite",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_SHARE_TABLE: threadShareTable.tableName,
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+      },
+    });
+
+    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInviteF);
+    threadShareTable.grantReadWriteData(acceptOrRejectThreadInviteF);
+    tagThreadTable.grantReadData(acceptOrRejectThreadInviteF);
 
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
@@ -427,6 +452,10 @@ export class AppStack extends Stack {
       inviteUserF
     );
 
+    const acceptOrRejectThreadInviteIntegration = new HttpLambdaIntegration(
+        "acceptOrRejectThreadInviteF",
+        acceptOrRejectThreadInviteF
+    )
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
       visitThreadF
@@ -510,6 +539,13 @@ export class AppStack extends Stack {
       integration: inviteUserIntegration,
       authorizer,
     });
+
+    httpApi.addRoutes({
+      path:"accept-or-reject-thread-invitation",
+      methods: [HttpMethod.POST],
+      integration: acceptOrRejectThreadInviteIntegration,
+      authorizer,
+    })
 
     httpApi.addRoutes({
       path: "/visit-thread",
