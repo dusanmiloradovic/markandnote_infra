@@ -31,6 +31,7 @@ import {
 import {
   acceptOrRejectInvite,
   getAllInvites,
+  getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
 import { checkIfUserInDb } from "./bookmarkData/userCheck";
@@ -329,6 +330,17 @@ export const getThreadInvites = async (
   return {
     statusCode: 200,
     body: JSON.stringify(invites),
+  };
+};
+
+export const getInvited = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const invitedUsers = await getInvitedUsers(user);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(invitedUsers),
   };
 };
 

@@ -356,6 +356,29 @@ export class AppStack extends Stack {
     threadShareTable.grantReadData(getThreadInvitesF);
     tagThreadTable.grantReadData(getThreadInvitesF);
 
+    const getInvitedF = new NodejsFunction(this, "getInvited", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "getInvited",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_SHARE_TABLE: threadShareTable.tableName,
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+        USER_DATA_TABLE: userDataTable.tableName,
+      },
+    });
+
+    threadAccessTable.grantReadData(getInvitedF);
+    threadShareTable.grantReadData(getInvitedF);
+    tagThreadTable.grantReadData(getInvitedF);
+    userDataTable.grantReadData(getInvitedF);
+
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -486,6 +509,11 @@ export class AppStack extends Stack {
       "getThreadInvites",
       getThreadInvitesF
     );
+
+    const getInvitedIntegration=new HttpLambdaIntegration(
+        "getInvited",
+        getInvitedF
+    )
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
       visitThreadF
@@ -581,6 +609,13 @@ export class AppStack extends Stack {
       path: "get-invites",
       methods: [HttpMethod.GET],
       integration: getThreadInvitesIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "get-invited",
+      methods: [HttpMethod.GET],
+      integration: getInvitedIntegration,
       authorizer,
     });
 
