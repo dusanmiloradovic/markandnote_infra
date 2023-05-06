@@ -599,21 +599,21 @@ export class AppStack extends Stack {
     });
 
     httpApi.addRoutes({
-      path: "accept-or-reject-thread-invitation",
+      path: "/accept-or-reject-thread-invitation",
       methods: [HttpMethod.POST],
       integration: acceptOrRejectThreadInviteIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "get-invites",
+      path: "/get-invites",
       methods: [HttpMethod.GET],
       integration: getThreadInvitesIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "get-invited",
+      path: "/get-invited",
       methods: [HttpMethod.GET],
       integration: getInvitedIntegration,
       authorizer,
