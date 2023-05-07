@@ -99,7 +99,7 @@ export class AppStack extends Stack {
       sortKey: { name: "createdOn", type: dynamodb.AttributeType.NUMBER },
     });
 
-    const threadShareTable = new dynamodb.Table(this, "TreadShareTable", {
+    const threadShareTable = new dynamodb.Table(this, "ThreadShareTable", {
       partitionKey: {
         name: "invitedUser",
         type: dynamodb.AttributeType.STRING,
