@@ -44,6 +44,7 @@ export async function inviteToAThread(
     _email = email;
   }
   const displayName = (await getDisplayNameFromUserId(user)) ?? user;
+  console.log(`Display name of the sender ${displayName}`);
   const retUserId = await insertInvite(user, url, threadId, _invitedUser);
   if (_email) {
     await sendInviteToThread(

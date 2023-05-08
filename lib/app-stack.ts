@@ -298,6 +298,7 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_SHARE_TABLE: threadShareTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
