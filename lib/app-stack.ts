@@ -306,6 +306,7 @@ export class AppStack extends Stack {
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
+    tagThreadTable.grantReadData(inviteUserF);
     threadAccessTable.grantReadWriteData(inviteUserF);
     threadShareTable.grantReadWriteData(inviteUserF);
     userDataTable.grantReadData(inviteUserF);
