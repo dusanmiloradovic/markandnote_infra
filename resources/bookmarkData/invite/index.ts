@@ -111,7 +111,7 @@ export async function insertInvite(
 
 export async function acceptOrRejectInvite(
   user: string,
-  invitedUser: string, //if we didn't know the user id (or it didn't exist at the time of the sent), this will be a temporary user id
+  invitedUser: string, //if we didn't know the user id (or it didn't exist at the time of the sending), this will be a temporary user id
   threadId: string,
   accept: boolean
 ) {
@@ -141,7 +141,7 @@ export async function getAllInvites(user: string): Promise<ThreadInfo[]> {
     new QueryCommand({
       TableName: threadShareTable,
       KeyConditionExpression: "invitedUser = :invitedUser",
-      FilterExpression: "attribute_not_exist(accepted)",
+      FilterExpression: "attribute_not_exists(accepted)",
       ExpressionAttributeValues: {
         ":invitedUser": user,
       },

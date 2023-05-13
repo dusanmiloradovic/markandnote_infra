@@ -322,7 +322,7 @@ export const getThreadInvites = async (
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
-  const invitedUser = qryParams["user"];
+  const invitedUser = qryParams && qryParams["user"];
   //we can list the invites for the temporary user as well.
   // TODO change the function to check if the user is temporary or not
   const _user = invitedUser ?? user;
