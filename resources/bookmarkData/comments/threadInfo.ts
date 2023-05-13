@@ -447,5 +447,9 @@ export async function getThreadInfo(
             Key: {siteurl, threadId},
         })
     );
-    return threadAccessOutput?.Item?.threadInfo;
+    const threadInfo = threadAccessOutput?.Item?.threadInfo;
+    if (threadInfo){
+        threadInfo.thumbnailKey =  "thumbnails/" + md5(siteurl) + ".jpg";
+    }
+    return threadInfo;
 }
