@@ -339,7 +339,7 @@ export async function getListOfThreadForUser(
     // when the user navigates any site it will check the local cache, and if there is access to the site,
     // the content will be loaded (comments and highlights)
 
-    console.log("Getting the list of allowed threads for the user");
+    console.log(`Getting the list of allowed threads for the user ${user}`);
     const queryCommand: QueryCommand = new QueryCommand({
         TableName: threadAccessTable,
         IndexName: "ThreadAccessSorted",
