@@ -116,7 +116,7 @@ export async function acceptOrRejectInvite(
   accept: boolean
 ) {
   const updateCommandInput: UpdateCommandInput = {
-    Key: { invitedUser: user, threadId },
+    Key: { invitedUser, threadId },
     TableName: threadShareTable,
     UpdateExpression: "SET accepted=:accept",
     ExpressionAttributeValues: { ":accept": accept },
