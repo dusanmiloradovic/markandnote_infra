@@ -312,14 +312,14 @@ export class AppStack extends Stack {
     userDataTable.grantReadData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
-    const acceptOrRejectThreadInviteF = new NodejsFunction(
+    const acceptOrRejectThreadInvitationF = new NodejsFunction(
       this,
-      "acceptOrRejectThreadInvite",
+      "acceptOrRejectThreadInvitation",
       {
         memorySize: 1024,
         timeout: Duration.seconds(5),
         runtime: lambda.Runtime.NODEJS_16_X,
-        handler: "acceptOrRejectThreadInvite",
+        handler: "acceptOrRejectThreadInvitation",
         entry: path.join(__dirname, `/../resources/apigw.ts`),
         bundling: {
           minify: true,
@@ -333,9 +333,9 @@ export class AppStack extends Stack {
       }
     );
 
-    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInviteF);
-    threadShareTable.grantReadWriteData(acceptOrRejectThreadInviteF);
-    tagThreadTable.grantReadData(acceptOrRejectThreadInviteF);
+    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
+    threadShareTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
+    tagThreadTable.grantReadData(acceptOrRejectThreadInvitationF);
 
     const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
       memorySize: 1024,
@@ -502,9 +502,9 @@ export class AppStack extends Stack {
       inviteUserF
     );
 
-    const acceptOrRejectThreadInviteIntegration = new HttpLambdaIntegration(
-      "acceptOrRejectThreadInviteF",
-      acceptOrRejectThreadInviteF
+    const acceptOrRejectThreadInvitationIntegration = new HttpLambdaIntegration(
+      "acceptOrRejectThreadInvitationF",
+      acceptOrRejectThreadInvitationF
     );
 
     const getThreadInvitesIntegration = new HttpLambdaIntegration(
@@ -603,7 +603,7 @@ export class AppStack extends Stack {
     httpApi.addRoutes({
       path: "/accept-or-reject-thread-invitation",
       methods: [HttpMethod.POST],
-      integration: acceptOrRejectThreadInviteIntegration,
+      integration: acceptOrRejectThreadInvitationIntegration,
       authorizer,
     });
 

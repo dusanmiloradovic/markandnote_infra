@@ -303,7 +303,7 @@ export const inviteUserToAThread = async (
   };
 };
 
-export const acceptOrRejectThreadInvite = async (
+export const acceptOrRejectThreadInvitation = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);

@@ -21,8 +21,10 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 // @ts-ignore
 import { randomUUID } from "crypto";
-import {getAttributeFromUserDataTable, getEmailFromUserDataTable} from "../userCheck";
-
+import {
+  getAttributeFromUserDataTable,
+  getEmailFromUserDataTable,
+} from "../userCheck";
 
 const threadShareTable = process.env.THREAD_SHARE_TABLE;
 
@@ -80,8 +82,9 @@ export async function insertInvite(
   if (!hasAccessToAThread) {
     throw Error("You don't have access to this conversation");
   }
-  const owner = isOwner(user, url, threadId);
-  if (!owner) {
+  const owner = await isOwner(user, url, threadId);
+  console.log(`Got ${owner} for ${user}, ${url} and ${threadId}`);
+  if (!threadId.endsWith("_public") && owner === false) {
     throw Error("You are not the owner of the thread");
   }
 
@@ -198,10 +201,13 @@ export async function getInvitedUsers(
         sentDate: r.sentDate,
         accepted: !!r.accepted,
         declined: !r.accepted,
-        invitedUser:{
+        invitedUser: {
           userId: r.invitedUser,
-          displayName:await getAttributeFromUserDataTable(r.invitedUser,"displayName")
-        }
+          displayName: await getAttributeFromUserDataTable(
+            r.invitedUser,
+            "displayName"
+          ),
+        },
       };
       return rt;
     })
