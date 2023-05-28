@@ -121,8 +121,8 @@ export async function acceptOrRejectInvite(
   const updateCommandInput: UpdateCommandInput = {
     Key: { invitedUser, threadId },
     TableName: threadShareTable,
-    UpdateExpression: "SET accepted=:accept",
-    ExpressionAttributeValues: { ":accept": accept },
+    UpdateExpression: "SET accepted=:accept, acceptUser=:acceptUser",
+    ExpressionAttributeValues: { ":accept": accept, ":acceptUser": user },
   };
   await ddbDocClient.send(new UpdateCommand(updateCommandInput));
 
@@ -202,9 +202,9 @@ export async function getInvitedUsers(
         accepted: !!r.accepted,
         declined: !r.accepted,
         invitedUser: {
-          userId: r.invitedUser,
+          userId: r.acceptUser ?? r.invitedUser,
           displayName: await getAttributeFromUserDataTable(
-            r.invitedUser,
+            r.acceptUser ?? r.invitedUser,
             "displayName"
           ),
         },
