@@ -41,6 +41,7 @@ export async function inviteToAThread(
   if (invitedUser) {
     //we know the user id (got it from the lookup) of the user we already sent the link to
     _email = await getEmailFromUserDataTable(invitedUser);
+    _invitedUser = invitedUser;
   } else if (email) {
     _invitedUser = await getCognitoUserNameFromEmail(email);
     _email = email;
