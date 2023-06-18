@@ -18,6 +18,8 @@ import {
     SQSClient,
 } from "@aws-sdk/client-sqs";
 import {UpdateItemInput} from "@aws-sdk/client-dynamodb";
+import {getUserTier} from "../../apigw";
+import {getTier} from "../userCheck";
 
 const md5 = require("md5");
 
@@ -151,12 +153,17 @@ export async function startPublicThread(
 
 export async function startPrivateThread(
     user: string,
+    email:string, //user email, so I can get his tier from the table
     siteurl: string,
     pageTitle: string,
     threadName: string,
     threadDescription?: string
 ): Promise<ThreadInfo> {
-    // TODO see if the user has privileges to start the private thread
+    const tier = await getTier(user,email);
+    if (tier === "freeTier"){
+        throw new Error("Free tier user can't start the private thread");
+        //All the other tiers have the access to this
+    }
 
     const threadId = hash(siteurl) + "_" + threadName; //thread names unique for url, not globally
     const queryCommand: QueryCommand = new QueryCommand({

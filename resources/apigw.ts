@@ -171,7 +171,19 @@ export const ignoreWebSiteHandler = async (
 export const startThreadHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
-  const user = getUserFromApiEvent(event);
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails){
+    //this should not happen
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const user = userDetails.userid;
+  const email = userDetails.email;
+
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const url = qryParams["url"];
@@ -210,6 +222,7 @@ export const startThreadHandler = async (
 
   const threadInfo = await startPrivateThread(
     user,
+    email,
     url,
     pageTitle,
     threadName,
