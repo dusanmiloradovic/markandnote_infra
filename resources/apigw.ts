@@ -34,7 +34,7 @@ import {
   getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
-import { checkIfUserInDb } from "./bookmarkData/userCheck";
+import {checkIfUserInDb, getTier} from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 
 export const setCommentsHandler = async (
@@ -375,5 +375,24 @@ export const toggleForgetSiteDiscussions = async (
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),
+  };
+};
+
+export const getUserTier = async (
+    event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails){
+    return {
+      statusCode: 200,
+      body: JSON.stringify(undefined),
+    };
+  }
+  const userId = userDetails.userid;
+  const email = userDetails.email;
+  const tier = await getTier(userId,email);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(tier),
   };
 };

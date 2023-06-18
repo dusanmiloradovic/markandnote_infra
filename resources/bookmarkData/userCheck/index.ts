@@ -9,6 +9,7 @@ import {
   QueryCommand,
 } from "@aws-sdk/lib-dynamodb";
 import {
+  getEmailFromUserId,
   getUserDetailsFromApiEvent,
   getUserDetailsFromCognito,
 } from "../userDetails";
@@ -52,10 +53,7 @@ export async function checkIfUserInDb(
         createdOn: new Date().getTime(),
         lastLoginOn: new Date().getTime(),
         usertype: "freeTier",
-        lastPayDate: null,
-        nextPayDate: null,
-        payedUserStatusExpiredOn: null,
-        lastPayedUserStatus: "freeTier",
+        tierExpiresOn: null, //when the paid tier expires
       },
     };
     await ddbDocClient.send(new PutCommand(putItemCommand));
@@ -74,14 +72,17 @@ export async function checkIfUserInDb(
   }
 }
 
-export async function getAttributeFromUserDataTable(userId:string, attributeName:string){
+export async function getAttributeFromUserDataTable(
+  userId: string,
+  attributeName: string
+) {
   const res = await ddbDocClient.send(
-      new QueryCommand({
-        TableName,
-        KeyConditionExpression: "#user=:user",
-        ExpressionAttributeNames: { "#user": "user" },
-        ExpressionAttributeValues: { ":user": userId },
-      })
+    new QueryCommand({
+      TableName,
+      KeyConditionExpression: "#user=:user",
+      ExpressionAttributeNames: { "#user": "user" },
+      ExpressionAttributeValues: { ":user": userId },
+    })
   );
   if (!res?.Items || res.Items!.length === 0) {
     return undefined;
@@ -90,5 +91,56 @@ export async function getAttributeFromUserDataTable(userId:string, attributeName
 }
 
 export async function getEmailFromUserDataTable(userId: string) {
-  return getAttributeFromUserDataTable(userId,"email");
+  return getAttributeFromUserDataTable(userId, "email");
+}
+
+// This function should not be in the API gateway, it should be only  accessible by admins and by the integration with the payment processor
+
+export interface AssignTierEvent{
+  userId:string;
+  tier:string;
+  validUntil:string;
+}
+//This is the temporary event for the testing. Most probably, this will be driven by EventBridge, make sure the event is compatible with the event bridge event
+export async function assignTier({userId,tier, validUntil}:AssignTierEvent){
+    const email = await getEmailFromUserId(userId);
+    const _validUntil=new Date(validUntil)
+    if (!email){
+      console.error(`For the user ${userId} there was no email in Cognito`);
+      return;
+    }
+  const updateItemCommand: UpdateCommandInput = {
+    TableName,
+    Key: {
+      user: userId,
+      email,
+    },
+    UpdateExpression: "SET tier=:tier, tierExpiresOn = :tierExpiresOn",
+    ExpressionAttributeValues: { ":tierExpiresOn": _validUntil.getTime() ,":tier":tier},
+  };
+  await ddbDocClient.send(new UpdateCommand(updateItemCommand));
+}
+
+export async function getTier(userId:string, email:string){
+  const getCommandInput: GetCommandInput = {
+    TableName,
+    Key: {
+      user: userId,
+      email,
+    },
+  };
+  const getRez = await ddbDocClient.send(new GetCommand(getCommandInput));
+  if (!getRez.Item){
+    return undefined;
+  }
+  const tier:string = getRez.Item.usertype;
+  if (tier === "freeTier"){
+    return tier;
+  }
+  const tierExpiresOn=new Date(getRez.Item.tierExpiresOn);
+  if (tierExpiresOn<new Date()){//Maybe some grace period (one day or something)?
+    await assignTier({userId,tier:"freeTier",validUntil:"2100-01-01"});
+    return "freeTier";
+  }
+  return tier;
 }

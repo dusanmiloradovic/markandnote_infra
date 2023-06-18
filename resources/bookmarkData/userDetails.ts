@@ -132,3 +132,16 @@ export async function getDisplayNameFromUserId(userId: string){
   return displayName;
 }
 
+export async function getEmailFromUserId(userId:string){
+  const attributes = await getUserDetailsFromUserId(userId);
+  if (!attributes){
+    return undefined;
+  }
+  for  (const attribute of attributes){
+    if (attribute.Name === "email"){
+      return attribute.Value;
+    }
+  }
+  return undefined;
+}
+
