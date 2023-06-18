@@ -160,7 +160,7 @@ export async function startPrivateThread(
     threadDescription?: string
 ): Promise<ThreadInfo> {
     const tier = await getTier(user,email);
-    if (tier === "freeTier"){
+    if (!tier || tier === "freeTier"){
         throw new Error("Free tier user can't start the private thread");
         //All the other tiers have the access to this
     }

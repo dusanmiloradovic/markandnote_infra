@@ -299,11 +299,20 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
 export const inviteUserToAThread = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
-  const user = getUserFromApiEvent(event);
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails){
+    return {
+      statusCode: 500,
+      body: JSON.stringify("Invalid user"),
+    };
+  }
+  const user = userDetails.userid;
+  const userEmail = userDetails.email;//need this to verify the tier information in the database
   const body = event.body;
   const { email, threadId, url, message, invitedUser } = JSON.parse(body!!);
   const userId = await inviteToAThread(
     user,
+    userEmail,
     url,
     threadId,
     message,

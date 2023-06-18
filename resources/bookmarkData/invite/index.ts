@@ -23,19 +23,27 @@ import { ddbDocClient } from "../utils/dynamodb";
 import { randomUUID } from "crypto";
 import {
   getAttributeFromUserDataTable,
-  getEmailFromUserDataTable,
+  getEmailFromUserDataTable, getTier,
 } from "../userCheck";
 
 const threadShareTable = process.env.THREAD_SHARE_TABLE;
 
 export async function inviteToAThread(
   user: string,
+  userEmail: string,
   url: string,
   threadId: string,
   messageFromInviter?: string,
   email?: string,
   invitedUser?: string //It neither email nor invitedUser is sent we don't send the email, just create the link
 ) {
+  if (!threadId.endsWith("_public")){
+    const tier = await getTier(user,userEmail);
+    if (tier === "FreeTier" || tier === "Tier1"){
+      //Tier1 - has the private threads only for himself
+      throw new Error("You don't have permissions to share the private threads");
+    }
+  }
   let _email: string | undefined;
   let _invitedUser: string | undefined;
   if (invitedUser) {
@@ -88,6 +96,7 @@ export async function insertInvite(
   if (!threadId.endsWith("_public") && owner === false) {
     throw Error("You are not the owner of the thread");
   }
+
 
   const invitedUser = _invitedUser ?? `temp_${randomUUID()}`;
   const putCommandInput: PutCommandInput = {
