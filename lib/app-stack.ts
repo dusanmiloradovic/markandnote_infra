@@ -229,6 +229,7 @@ export class AppStack extends Stack {
       environment: {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         THUMBNAIL_QUEUE: thumbnailQueue.queueUrl,
@@ -237,7 +238,9 @@ export class AppStack extends Stack {
     });
     tagThreadTable.grantReadWriteData(startThreadF);
     threadAccessTable.grantReadWriteData(startThreadF);
+    userDataTable.grantReadWriteData(startThreadF);
     startThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
 
     const getThreadsF = new NodejsFunction(this, "GetThreads", {
       memorySize: 1024,
