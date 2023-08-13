@@ -4,10 +4,11 @@ import {
   aws_lambda as lambda,
   aws_s3 as s3,
   aws_sqs as sqs,
+  aws_secretsmanager as secretsmanager,
   CfnOutput,
   Duration,
   Stack,
-  StackProps,
+  StackProps, SecretValue,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
@@ -19,7 +20,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { uploadBrowserThumbnail } from "../resources/apigw";
-import {assignTier} from "../resources/bookmarkData/userCheck";
+import { assignTier } from "../resources/bookmarkData/userCheck";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -472,51 +473,55 @@ export class AppStack extends Stack {
     uploadBrowserThumbnailF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     //This lambda function should not be used in API gateway - only for integration with Payment processor and admin use
-    const assignTierFunctionF = new NodejsFunction(
-        this,
-        "assignTier",
-        {
-          memorySize: 1024,
-          timeout: Duration.seconds(5),
-          runtime: lambda.Runtime.NODEJS_16_X,
-          handler: "assignTier",
-          entry: path.join(__dirname, `/../resources/bookmarkData/userCheck/index.ts`),
-          bundling: {
-            minify: true,
-            externalModules: ["aws-sdk"],
-          },
-          environment: {
-            USER_DATA_TABLE: userDataTable.tableName,
-            USER_POOL_ID: process.env.USER_POOL_ID!,
-            USER_POOL_NAME: process.env.USER_POOL_NAME!,
-          },
-        }
-    );
+    const assignTierFunctionF = new NodejsFunction(this, "assignTier", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "assignTier",
+      entry: path.join(
+        __dirname,
+        `/../resources/bookmarkData/userCheck/index.ts`
+      ),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
     userDataTable.grantReadWriteData(assignTierFunctionF);
     assignTierFunctionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
-    const getTierF = new NodejsFunction(
-        this,
-        "getUserTier",
-        {
-          memorySize: 1024,
-          timeout: Duration.seconds(5),
-          runtime: lambda.Runtime.NODEJS_16_X,
-          handler: "getUserTier",
-          entry: path.join(__dirname,`/../resources/apigw.ts`),
-          bundling: {
-            minify: true,
-            externalModules: ["aws-sdk"],
-          },
-          environment: {
-            USER_DATA_TABLE: userDataTable.tableName,
-            USER_POOL_ID: process.env.USER_POOL_ID!,
-            USER_POOL_NAME: process.env.USER_POOL_NAME!,
-          },
-        }
-    );
+    const getTierF = new NodejsFunction(this, "getUserTier", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "getUserTier",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
     userDataTable.grantReadWriteData(getTierF);
     getTierF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const secret = new secretsmanager.Secret(this, "StripeKeys", {
+      secretStringValue: new SecretValue(JSON.stringify({
+        Publishable: "placeholder",
+        Secret: "placeholder",
+      })),
+    });
+
+    // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
@@ -562,10 +567,10 @@ export class AppStack extends Stack {
       getThreadInvitesF
     );
 
-    const getInvitedIntegration=new HttpLambdaIntegration(
-        "getInvited",
-        getInvitedF
-    )
+    const getInvitedIntegration = new HttpLambdaIntegration(
+      "getInvited",
+      getInvitedF
+    );
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
       visitThreadF
@@ -592,10 +597,7 @@ export class AppStack extends Stack {
       toggleForgetSiteDiscussionsF
     );
 
-    const getTierIntegration = new HttpLambdaIntegration(
-        "getTierF",
-        getTierF
-    );
+    const getTierIntegration = new HttpLambdaIntegration("getTierF", getTierF);
 
     const httpApi = new HttpApi(this, "HttpApi");
 
