@@ -24,7 +24,7 @@ import {
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
   startPrivateThread,
-  startPublicThread,
+  startPublicThread, ThreadInfo,
   toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
@@ -34,7 +34,7 @@ import {
   getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
-import {checkIfUserInDb, getTier} from "./bookmarkData/userCheck";
+import { checkIfUserInDb, getTier } from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 
 export const setCommentsHandler = async (
@@ -172,7 +172,7 @@ export const startThreadHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
-  if (!userDetails){
+  if (!userDetails) {
     //this should not happen
     return {
       body: JSON.stringify({
@@ -220,14 +220,19 @@ export const startThreadHandler = async (
     };
   }
 
-  const threadInfo = await startPrivateThread(
-    user,
-    email,
-    url,
-    pageTitle,
-    threadName,
-    threadDescription
-  );
+  let threadInfo:ThreadInfo;
+  try {
+    threadInfo = await startPrivateThread(
+      user,
+      email,
+      url,
+      pageTitle,
+      threadName,
+      threadDescription
+    );
+  } catch (e) {
+    return { body: e.message, statusCode: 500 };
+  }
   return { body: JSON.stringify(threadInfo), statusCode: 200 };
 };
 
@@ -300,14 +305,14 @@ export const inviteUserToAThread = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
-  if (!userDetails){
+  if (!userDetails) {
     return {
       statusCode: 500,
       body: JSON.stringify("Invalid user"),
     };
   }
   const user = userDetails.userid;
-  const userEmail = userDetails.email;//need this to verify the tier information in the database
+  const userEmail = userDetails.email; //need this to verify the tier information in the database
   const body = event.body;
   const { email, threadId, url, message, invitedUser } = JSON.parse(body!!);
   const userId = await inviteToAThread(
@@ -401,10 +406,10 @@ export const toggleForgetSiteDiscussions = async (
 };
 
 export const getUserTier = async (
-    event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
-  if (!userDetails){
+  if (!userDetails) {
     return {
       statusCode: 200,
       body: JSON.stringify(undefined),
@@ -412,7 +417,7 @@ export const getUserTier = async (
   }
   const userId = userDetails.userid;
   const email = userDetails.email;
-  const tier = await getTier(userId,email);
+  const tier = await getTier(userId, email);
   return {
     statusCode: 200,
     body: JSON.stringify(tier),
