@@ -24,7 +24,8 @@ import {
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
   startPrivateThread,
-  startPublicThread, ThreadInfo,
+  startPublicThread,
+  ThreadInfo,
   toggleForgetAllDiscussionsForSite,
   visitThread,
 } from "./bookmarkData/comments/threadInfo";
@@ -208,7 +209,7 @@ export const startThreadHandler = async (
       const threadId = await startPublicThread(user, url, pageTitle);
       return { body: JSON.stringify(threadId), statusCode: 200 };
     } catch (e) {
-      return { body: e.message, statusCode: 500 };
+      return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
     }
   }
   if (!threadName) {
@@ -220,7 +221,7 @@ export const startThreadHandler = async (
     };
   }
 
-  let threadInfo:ThreadInfo;
+  let threadInfo: ThreadInfo;
   try {
     threadInfo = await startPrivateThread(
       user,
@@ -231,7 +232,7 @@ export const startThreadHandler = async (
       threadDescription
     );
   } catch (e) {
-    return { body: e.message, statusCode: 500 };
+    return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
   }
   return { body: JSON.stringify(threadInfo), statusCode: 200 };
 };
