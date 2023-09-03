@@ -39,7 +39,7 @@ export async function inviteToAThread(
 ) {
   if (!threadId.endsWith("_public")){
     const tier = await getTier(user,userEmail);
-    if (tier === "FreeTier" || tier === "Tier1"){
+    if (tier === "freeTier" || tier === "Tier1"){
       //Tier1 - has the private threads only for himself
       throw new Error("You don't have permissions to share the private threads");
     }
