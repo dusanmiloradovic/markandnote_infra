@@ -316,19 +316,23 @@ export const inviteUserToAThread = async (
   const userEmail = userDetails.email; //need this to verify the tier information in the database
   const body = event.body;
   const { email, threadId, url, message, invitedUser } = JSON.parse(body!!);
-  const userId = await inviteToAThread(
-    user,
-    userEmail,
-    url,
-    threadId,
-    message,
-    email,
-    invitedUser
-  );
-  return {
-    statusCode: 200,
-    body: JSON.stringify(userId),
-  };
+  try {
+    const userId = await inviteToAThread(
+        user,
+        userEmail,
+        url,
+        threadId,
+        message,
+        email,
+        invitedUser
+    );
+    return {
+      statusCode: 200,
+      body: JSON.stringify(userId),
+    };
+  }catch(e){
+    return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
+  }
 };
 
 export const acceptOrRejectThreadInvitation = async (
