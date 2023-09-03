@@ -309,7 +309,7 @@ export const inviteUserToAThread = async (
   if (!userDetails) {
     return {
       statusCode: 500,
-      body: JSON.stringify("Invalid user"),
+      body: JSON.stringify({message:"Invalid user"}),
     };
   }
   const user = userDetails.userid;
