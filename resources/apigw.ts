@@ -19,6 +19,7 @@ import {
 } from "./bookmarkData/comments";
 import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
+  deleteThread, forgetSite,
   getListOfThreadForUser,
   getListOfThreads,
   getPublicThreadAndStartIfNotExists,
@@ -309,7 +310,7 @@ export const inviteUserToAThread = async (
   if (!userDetails) {
     return {
       statusCode: 500,
-      body: JSON.stringify({message:"Invalid user"}),
+      body: JSON.stringify({ message: "Invalid user" }),
     };
   }
   const user = userDetails.userid;
@@ -318,19 +319,19 @@ export const inviteUserToAThread = async (
   const { email, threadId, url, message, invitedUser } = JSON.parse(body!!);
   try {
     const userId = await inviteToAThread(
-        user,
-        userEmail,
-        url,
-        threadId,
-        message,
-        email,
-        invitedUser
+      user,
+      userEmail,
+      url,
+      threadId,
+      message,
+      email,
+      invitedUser
     );
     return {
       statusCode: 200,
       body: JSON.stringify(userId),
     };
-  }catch(e){
+  } catch (e) {
     return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
   }
 };
@@ -426,5 +427,67 @@ export const getUserTier = async (
   return {
     statusCode: 200,
     body: JSON.stringify(tier),
+  };
+};
+
+export const deleteUserThreadHandler = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const threadId = qryParams["threadId"];
+  if (!threadId) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid thread",
+      }),
+      statusCode: 500,
+    };
+  }
+  const userId = userDetails.userid;
+  await deleteThread(userId, threadId);
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
+  };
+};
+
+export const forgetUserSiteHandler = async (
+    event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+      event.queryStringParameters!;
+  const url = qryParams["url"];
+  if (!url) {
+    return {
+      body: JSON.stringify({
+        message: "No site",
+      }),
+      statusCode: 500,
+    };
+  }
+  const userId = userDetails.userid;
+  await forgetSite(userId, url);
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
   };
 };

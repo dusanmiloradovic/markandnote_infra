@@ -8,7 +8,8 @@ import {
   CfnOutput,
   Duration,
   Stack,
-  StackProps, SecretValue,
+  StackProps,
+  SecretValue,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
@@ -19,7 +20,10 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { uploadBrowserThumbnail } from "../resources/apigw";
+import {
+  forgetUserSiteHandler,
+  uploadBrowserThumbnail,
+} from "../resources/apigw";
 import { assignTier } from "../resources/bookmarkData/userCheck";
 
 const accountId = process.env.ACCOUNT_ID;
@@ -241,7 +245,6 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadWriteData(startThreadF);
     userDataTable.grantReadWriteData(startThreadF);
     startThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
-
 
     const getThreadsF = new NodejsFunction(this, "GetThreads", {
       memorySize: 1024,
@@ -515,11 +518,57 @@ export class AppStack extends Stack {
     getTierF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const secret = new secretsmanager.Secret(this, "StripeKeys", {
-      secretStringValue: new SecretValue(JSON.stringify({
-        Publishable: "placeholder",
-        Secret: "placeholder",
-      })),
+      secretStringValue: new SecretValue(
+        JSON.stringify({
+          Publishable: "placeholder",
+          Secret: "placeholder",
+        })
+      ),
     });
+
+    const deleteUserThreadF = new NodejsFunction(this, "DeleteThread", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "deleteUserThreadHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    tagThreadTable.grantReadData(deleteUserThreadF);
+    threadAccessTable.grantReadData(deleteUserThreadF);
+    threadAccessTable.grantWriteData(deleteUserThreadF);
+    deleteUserThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const forgetUserSiteF = new NodejsFunction(this, "ForgetSite", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "forgetUserSiteHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    tagThreadTable.grantReadData(forgetUserSiteF);
+    threadAccessTable.grantReadData(forgetUserSiteF);
+    threadAccessTable.grantWriteData(forgetUserSiteF);
+    forgetUserSiteF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     // TODO stripe lambda f grant read
 
@@ -599,6 +648,15 @@ export class AppStack extends Stack {
 
     const getTierIntegration = new HttpLambdaIntegration("getTierF", getTierF);
 
+    const forgetSiteIntegration = new HttpLambdaIntegration(
+      "forgetUserSiteF",
+      forgetUserSiteF
+    );
+
+    const deleteThreadIntegration = new HttpLambdaIntegration(
+      "deleteUserThreadF",
+      deleteUserThreadF
+    );
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -713,6 +771,19 @@ export class AppStack extends Stack {
       authorizer,
     });
 
+    httpApi.addRoutes({
+      path: "/forget-site",
+      methods: [HttpMethod.POST],
+      integration: forgetSiteIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/delete-thread",
+      methods: [HttpMethod.POST],
+      integration: deleteThreadIntegration,
+      authorizer,
+    });
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
     //     effect: Effect.ALLOW,

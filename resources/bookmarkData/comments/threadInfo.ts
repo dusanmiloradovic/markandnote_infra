@@ -1,4 +1,6 @@
 import {
+    DeleteCommand,
+    DeleteCommandInput,
     GetCommand,
     GetCommandInput,
     GetCommandOutput,
@@ -400,6 +402,26 @@ export async function visitThread(user: string, threadId: string) {
     };
     await ddbDocClient.send(new UpdateCommand(updateItemInput));
 }
+
+export async function deleteThread(user: string, threadId: string){
+    const deleteItemInput: DeleteCommandInput ={
+        TableName: threadAccessTable,
+        Key: {
+            user,
+            threadId,
+        },
+    }
+    await ddbDocClient.send(new DeleteCommand(deleteItemInput));
+    return true;
+}
+
+export async function forgetSite(user: string, url: string){
+    const threads = await getListOfThreads(user, url, true);
+    await Promise.all(threads.map(async (t)=>{
+        return deleteThread(user, t.threadId);
+    }));
+}
+
 
 export async function toggleForgetAllDiscussionsForSite(
     user: string,
