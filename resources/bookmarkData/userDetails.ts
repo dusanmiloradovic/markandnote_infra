@@ -6,10 +6,18 @@ import {
   ListUsersRequest,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
+import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddbDocClient } from "./utils/dynamodb";
 
 const USER_POOL_ID = process.env.USER_POOL_ID;
 const USER_POOL_NAME = process.env.USER_POOL_NAME;
 const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
+
+const userDataTable = process.env.USER_DATA_TABLE;
+
+const userByEmailMap: Record<string, string> = {};
+const displayNameById: Record<string, string> = {};
+const emailByUserId: Record<string, string> = {};
 
 export type UserDetails = {
   userid: string;
@@ -60,15 +68,24 @@ export async function getUserDetailsFromCognito(
 export async function getCognitoUserNameFromEmail(
   email: string
 ): Promise<string | undefined> {
-  const listUsersParams: ListUsersRequest = {
-    UserPoolId: USER_POOL_ID,
-    Filter: `email = "${email}"`,
-  };
-  const listUsers = await cognito.send(new ListUsersCommand(listUsersParams));
-  if (!listUsers || !listUsers.Users || listUsers.Users.length === 0) {
+  // Congito API calls are expensive, use DynamoDB and local variables instead whenever possible
+  if (userByEmailMap[email]) {
+    return userByEmailMap[email];
+  }
+  const queryCommand: QueryCommand = new QueryCommand({
+    TableName: userDataTable,
+    IndexName: "UserEmail",
+    KeyConditionExpression: "#email = :email",
+    ExpressionAttributeNames: { "#email": "email" },
+    ExpressionAttributeValues: { ":email": email },
+  });
+  const result = await ddbDocClient.send(queryCommand);
+  if (!result?.Items) {
     return undefined;
   }
-  return listUsers.Users[0].Username ?? undefined;
+  const userId = result.Items[0]["user"];
+  userByEmailMap[email] = userId;
+  return userId;
 }
 
 export const WRONG_USER_RESPONSE = {
@@ -86,7 +103,7 @@ export async function getUserDetailsFromApiEvent(
   if (!token) {
     return null;
   }
-  token=token.replace("Bearer ","");
+  token = token.replace("Bearer ", "");
   let userDetails = await getUserDetailsFromCognito(token);
   userDetails.userid = user;
   return userDetails;
@@ -113,35 +130,37 @@ export async function getUserDetailsFromUserId(userId: string) {
   return listUsersCommandOutput.Users[0]?.Attributes;
 }
 
-export async function getDisplayNameFromUserId(userId: string){
-  const attributes = await getUserDetailsFromUserId(userId);
-  if (!attributes){
-    return undefined;
+export async function getDisplayNameFromUserId(userId: string) {
+  //better use DynamoDb than Cognito
+  if (displayNameById[userId]) {
+    return displayNameById[userId];
   }
-  let displayName=undefined;
-  for  (const attribute of attributes){
-    if (attribute.Name === "name" ){
-      if (attribute.Value){
-        return attribute.Value;
-      }
-    }
-    if (attribute.Name === "email"){
-      displayName=attribute.Value;
-    }
+  const getCommand: GetCommand = new GetCommand({
+    TableName: userDataTable,
+    Key: { "#user": userId },
+    ExpressionAttributeNames: { "#user": "user" },
+  });
+  const result = await ddbDocClient.send(getCommand);
+  const displayName = result?.Item && result.Item["displayName"];
+  if (displayName) {
+    displayNameById[userId] = displayName;
   }
   return displayName;
 }
 
-export async function getEmailFromUserId(userId:string){
-  const attributes = await getUserDetailsFromUserId(userId);
-  if (!attributes){
-    return undefined;
+export async function getEmailFromUserId(userId: string) {
+  if (emailByUserId[userId]) {
+    return emailByUserId[userId];
   }
-  for  (const attribute of attributes){
-    if (attribute.Name === "email"){
-      return attribute.Value;
-    }
+  const getCommand: GetCommand = new GetCommand({
+    TableName: userDataTable,
+    Key: { "#user": userId },
+    ExpressionAttributeNames: { "#user": "user" },
+  });
+  const result = await ddbDocClient.send(getCommand);
+  const email = result?.Item && result.Item["email"];
+  if (email) {
+    emailByUserId[userId] = email;
   }
-  return undefined;
+  return email;
 }
-

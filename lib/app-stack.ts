@@ -89,6 +89,15 @@ export class AppStack extends Stack {
       sortKey: { name: "email", type: dynamodb.AttributeType.STRING },
     });
 
+    userDataTable.addGlobalSecondaryIndex({
+      indexName: "UserEmail",
+      partitionKey:{
+        name: "email",
+        type: dynamodb.AttributeType.STRING,
+      },
+      projectionType: dynamodb.ProjectionType.ALL,
+    });
+
     const tagThreadTable = new dynamodb.Table(this, "TagThreadTable", {
       partitionKey: { name: "siteurl", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
