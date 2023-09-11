@@ -270,11 +270,13 @@ export class AppStack extends Stack {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        USER_DATA_TABLE: userDataTable.tableName,
       },
     });
     tagThreadTable.grantReadData(getThreadsF);
     threadAccessTable.grantReadData(getThreadsF);
     threadAccessTable.grantWriteData(getThreadsF);
+    userDataTable.grantReadData(getThreadsF);
     getThreadsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const getPublicThreadAndStartIfNotExistsF = new NodejsFunction(

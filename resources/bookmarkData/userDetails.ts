@@ -8,6 +8,7 @@ import {
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "./utils/dynamodb";
+import {getAttributeFromUserDataTable} from "./userCheck";
 
 const USER_POOL_ID = process.env.USER_POOL_ID;
 const USER_POOL_NAME = process.env.USER_POOL_NAME;
@@ -135,32 +136,12 @@ export async function getDisplayNameFromUserId(userId: string) {
   if (displayNameById[userId]) {
     return displayNameById[userId];
   }
-  const getCommand: GetCommand = new GetCommand({
-    TableName: userDataTable,
-    Key: { "#user": userId },
-    ExpressionAttributeNames: { "#user": "user" },
-  });
-  const result = await ddbDocClient.send(getCommand);
-  const displayName = result?.Item && result.Item["displayName"];
-  if (displayName) {
-    displayNameById[userId] = displayName;
-  }
-  return displayName;
+  return getAttributeFromUserDataTable(userId,"displayName");
 }
 
 export async function getEmailFromUserId(userId: string) {
   if (emailByUserId[userId]) {
     return emailByUserId[userId];
   }
-  const getCommand: GetCommand = new GetCommand({
-    TableName: userDataTable,
-    Key: { "#user": userId },
-    ExpressionAttributeNames: { "#user": "user" },
-  });
-  const result = await ddbDocClient.send(getCommand);
-  const email = result?.Item && result.Item["email"];
-  if (email) {
-    emailByUserId[userId] = email;
-  }
-  return email;
+  return getAttributeFromUserDataTable(userId,"email");
 }

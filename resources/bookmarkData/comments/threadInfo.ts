@@ -257,7 +257,6 @@ async function extractThreadInfo(
       };
       const getCommand = new GetCommand(getCommandInput);
       let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
-      console.log("Got the threadInfo ok");
       const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
       if (!threadInfo) {
         return null;

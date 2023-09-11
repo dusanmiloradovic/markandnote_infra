@@ -1,18 +1,13 @@
 import {
   GetCommand,
   GetCommandInput,
-  GetCommandOutput,
-  UpdateCommand,
-  PutCommandInput,
   PutCommand,
-  UpdateCommandInput,
+  PutCommandInput,
   QueryCommand,
+  UpdateCommand,
+  UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
-import {
-  getEmailFromUserId,
-  getUserDetailsFromApiEvent,
-  getUserDetailsFromCognito,
-} from "../userDetails";
+import { getEmailFromUserId, getUserDetailsFromApiEvent } from "../userDetails";
 import { ddbDocClient } from "../utils/dynamodb";
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 
