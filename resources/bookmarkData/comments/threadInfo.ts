@@ -32,6 +32,7 @@ const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
 const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
+const threadTable = process.env.THREAD_TABLE;
 
 const SQS = new SQSClient({ region: "us-east-1" });
 
@@ -94,6 +95,17 @@ export interface ThreadInfo {
   threadId: string;
   pageTitle: string;
   thumbnailKey?: string;
+}
+
+// we will store this data in thread access table
+// so we can get in one query all the display data
+export interface ThreadInfoDisplay{
+  threadName: string;
+  pageTitle: string; // compressed
+  actionDate: ISODateTime; // depending on the context, the date when the user accepted, we don't care when the thread was created
+  threadId: string;
+  thumbnailKey?: string;
+  isOwner: boolean;
 }
 
 export async function startPublicThread(
@@ -333,20 +345,20 @@ export async function getListOfThreads(
   return ret;
 }
 
-export async function getListOfThreadForUser(
+export async function getListOfThreadsForUser(
   user: string
-): Promise<ThreadInfo[]> {
+): Promise<ThreadInfoDisplay[]> {
   // the difference from the previous function is that this one may be called infrequently and cached in the browser
   // when the user navigates any site it will check the local cache, and if there is access to the site,
   // the content will be loaded (comments and highlights)
 
   console.log(`Getting the list of allowed threads for the user ${user}`);
   const queryCommand: QueryCommand = new QueryCommand({
-    TableName: threadAccessTable,
-    IndexName: "ThreadAccessSorted",
-    KeyConditionExpression: "#user = :user",
-    ExpressionAttributeValues: { ":user": user },
-    ExpressionAttributeNames: { "#user": "user" },
+    TableName: threadTable,
+    IndexName: "ThreadSorted",
+    KeyConditionExpression: "#pk = :pk",
+    ExpressionAttributeValues: { ":pk": `U_${user}` },
+    ExpressionAttributeNames: { "#pk": "pk" },
     ScanIndexForward: false, //the newest itmes come first
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
@@ -354,7 +366,16 @@ export async function getListOfThreadForUser(
     return [];
   }
   console.log(`Got the list of allowed threads ${output.Items.length}`);
-  return await extractThreadInfo(output);
+  return output.Items.map(item=>{
+    return {
+      threadId: item.threadId,
+      isOwner: item.isOwner,
+      threadName: item.threadName,
+      actionDate:item.actionDate,
+      thumbnailKey:`thumbnails/${item.thumbnailKey}`,
+      pageTitle:item.pageTitle
+    };
+  });
 }
 
 export async function getPublicThreadAndStartIfNotExists(

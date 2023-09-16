@@ -20,7 +20,7 @@ import {
 import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
   deleteThread, forgetSite,
-  getListOfThreadForUser,
+  getListOfThreadsForUser,
   getListOfThreads,
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
@@ -247,7 +247,7 @@ export const getThreadsHandler = async (
   const url = qryParams && qryParams["url"];
   const threads = url
     ? await getListOfThreads(user, url)
-    : await getListOfThreadForUser(user);
+    : await getListOfThreadsForUser(user);
   return {
     body: JSON.stringify(threads),
     headers: {
@@ -462,7 +462,7 @@ export const deleteUserThreadHandler = async (
 };
 
 export const forgetUserSiteHandler = async (
-    event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -474,7 +474,7 @@ export const forgetUserSiteHandler = async (
     };
   }
   const qryParams: APIGatewayProxyEventQueryStringParameters =
-      event.queryStringParameters!;
+    event.queryStringParameters!;
   const url = qryParams["url"];
   if (!url) {
     return {
