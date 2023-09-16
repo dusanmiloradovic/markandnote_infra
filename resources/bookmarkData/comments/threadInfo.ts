@@ -102,7 +102,7 @@ export interface ThreadInfo {
 export interface ThreadInfoDisplay{
   threadName: string;
   pageTitle: string; // compressed
-  actionDate: ISODateTime; // depending on the context, the date when the user accepted, we don't care when the thread was created
+  actionDate: number; // depending on the context, the date when the user accepted, we don't care when the thread was created
   threadId: string;
   thumbnailKey?: string;
   isOwner: boolean;

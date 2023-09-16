@@ -13,4 +13,3 @@ export function hash(str: string, seed = 0): number {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 };
 
-
