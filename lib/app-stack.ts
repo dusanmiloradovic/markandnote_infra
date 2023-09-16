@@ -133,9 +133,15 @@ export class AppStack extends Stack {
     });
 
     //thread table shall unify the TagThreadTable, ThreadAccessTable and ThreadShareTable in one
-    // as explained in AWS documentation for modelling many to many relationship
+    // as explained in AWS documentation for modelling many-to-many relationship
     // Motivation: slowness and cost of the existing functions (each thread has to be queried once from the database for each access)
-
+    // pk will be either u_userid - user granted the access
+    //                   t_threadid - thread details
+    //                   i_userid - temporary or real user invitations
+    // Entries with i_userid and t_threadid will keep the minimum information required to display the info in the webpage or extension, without getting all the details
+    // sk will be t_threadid, but for i_user_id it will be t_invited_user_threadid
+    // We will have one local secondary index on the date field "actionDate", the value of which will depend on action. For t_threadid pk it will be the date of thread creation, for i_userid that will be the  date of the sent invitation, and for the u_userid
+    // the date of getting the shared thread info
     const threadTable = new dynamodb.Table(this,"ThreadTable",{
       partitionKey:{
         name: "pk",
@@ -146,6 +152,12 @@ export class AppStack extends Stack {
         type: dynamodb.AttributeType.STRING
       }
     });
+    threadTable.addLocalSecondaryIndex({
+      indexName: "ThreadSorted",
+      projectionType: dynamodb.ProjectionType.ALL,
+      sortKey: { name: "actionDate", type: dynamodb.AttributeType.NUMBER },
+    })
+
 
     // pk qnd sk represent both Thread-id and user_id
 
@@ -180,6 +192,7 @@ export class AppStack extends Stack {
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
       },
     });
 
@@ -188,6 +201,7 @@ export class AppStack extends Stack {
     ignoreUsersTable.grantReadWriteData(setBookmarkDataF);
     tagThreadTable.grantReadWriteData(setBookmarkDataF);
     threadAccessTable.grantReadWriteData(setBookmarkDataF);
+    threadTable.grantReadWriteData(setBookmarkDataF);
 
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
       memorySize: 1024,
@@ -205,6 +219,7 @@ export class AppStack extends Stack {
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
       },
     });
 
@@ -213,6 +228,7 @@ export class AppStack extends Stack {
     ignoreUsersTable.grantReadData(getBookmarkDataF);
     tagThreadTable.grantReadData(getBookmarkDataF);
     threadAccessTable.grantReadData(getBookmarkDataF);
+    threadTable.grantReadData(getBookmarkDataF);
 
     const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
       memorySize: 1024,
@@ -265,12 +281,14 @@ export class AppStack extends Stack {
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         THUMBNAIL_QUEUE: thumbnailQueue.queueUrl,
         PAGE_ARCHIVAL_QUEUE: pageArchivalQueue.queueUrl,
+        THREAD_TABLE: threadTable.tableName,
       },
     });
     tagThreadTable.grantReadWriteData(startThreadF);
     threadAccessTable.grantReadWriteData(startThreadF);
     userDataTable.grantReadWriteData(startThreadF);
     startThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    threadTable.grantReadWriteData(startThreadF);
 
     const getThreadsF = new NodejsFunction(this, "GetThreads", {
       memorySize: 1024,
@@ -288,12 +306,14 @@ export class AppStack extends Stack {
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         USER_DATA_TABLE: userDataTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
       },
     });
     tagThreadTable.grantReadData(getThreadsF);
     threadAccessTable.grantReadData(getThreadsF);
     threadAccessTable.grantWriteData(getThreadsF);
     userDataTable.grantReadData(getThreadsF);
+    threadTable.grantReadData(getThreadsF);
     getThreadsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const getPublicThreadAndStartIfNotExistsF = new NodejsFunction(
@@ -312,6 +332,7 @@ export class AppStack extends Stack {
         environment: {
           TAG_THREAD_TABLE: tagThreadTable.tableName,
           THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          THREAD_TABLE: threadTable.tableName,
           USER_POOL_ID: process.env.USER_POOL_ID!,
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
         },
@@ -319,6 +340,7 @@ export class AppStack extends Stack {
     );
     tagThreadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
+    threadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
       cognitoListUsersPolicy
     );
@@ -337,6 +359,7 @@ export class AppStack extends Stack {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_SHARE_TABLE: threadShareTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
@@ -345,6 +368,7 @@ export class AppStack extends Stack {
     tagThreadTable.grantReadData(inviteUserF);
     threadAccessTable.grantReadWriteData(inviteUserF);
     threadShareTable.grantReadWriteData(inviteUserF);
+    threadTable.grantReadWriteData(inviteUserF);
     userDataTable.grantReadData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
@@ -365,6 +389,7 @@ export class AppStack extends Stack {
           THREAD_ACCESS_TABLE: threadAccessTable.tableName,
           THREAD_SHARE_TABLE: threadShareTable.tableName,
           TAG_THREAD_TABLE: tagThreadTable.tableName,
+          THREAD_TABLE: threadTable.tableName,
         },
       }
     );
@@ -372,6 +397,7 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
     threadShareTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
     tagThreadTable.grantReadData(acceptOrRejectThreadInvitationF);
+    threadTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
 
     const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
       memorySize: 1024,
@@ -387,12 +413,14 @@ export class AppStack extends Stack {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_SHARE_TABLE: threadShareTable.tableName,
         TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
       },
     });
 
     threadAccessTable.grantReadData(getThreadInvitesF);
     threadShareTable.grantReadData(getThreadInvitesF);
     tagThreadTable.grantReadData(getThreadInvitesF);
+    threadTable.grantReadData(getThreadInvitesF);
 
     const getInvitedF = new NodejsFunction(this, "getInvited", {
       memorySize: 1024,
@@ -408,6 +436,7 @@ export class AppStack extends Stack {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_SHARE_TABLE: threadShareTable.tableName,
         TAG_THREAD_TABLE: tagThreadTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
       },
     });
@@ -416,6 +445,7 @@ export class AppStack extends Stack {
     threadShareTable.grantReadData(getInvitedF);
     tagThreadTable.grantReadData(getInvitedF);
     userDataTable.grantReadData(getInvitedF);
+    threadTable.grantReadData(getInvitedF);
 
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
@@ -429,12 +459,14 @@ export class AppStack extends Stack {
       },
       environment: {
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
     threadAccessTable.grantReadWriteData(visitThreadF);
     visitThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    threadTable.grantReadWriteData(visitThreadF);
 
     const verifyUserF = new NodejsFunction(this, "verifyUser", {
       memorySize: 1024,
@@ -494,6 +526,7 @@ export class AppStack extends Stack {
         environment: {
           TAG_THREAD_TABLE: tagThreadTable.tableName,
           THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+          THREAD_TABLE: threadTable.tableName,
           USER_POOL_ID: process.env.USER_POOL_ID!,
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
         },
@@ -567,6 +600,7 @@ export class AppStack extends Stack {
       environment: {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
@@ -575,6 +609,7 @@ export class AppStack extends Stack {
     threadAccessTable.grantReadData(deleteUserThreadF);
     threadAccessTable.grantWriteData(deleteUserThreadF);
     deleteUserThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    threadTable.grantReadWriteData(deleteUserThreadF);
 
     const forgetUserSiteF = new NodejsFunction(this, "ForgetSite", {
       memorySize: 1024,
@@ -589,6 +624,7 @@ export class AppStack extends Stack {
       environment: {
         TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_ACCESS_TABLE: threadAccessTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
@@ -596,6 +632,7 @@ export class AppStack extends Stack {
     tagThreadTable.grantReadData(forgetUserSiteF);
     threadAccessTable.grantReadData(forgetUserSiteF);
     threadAccessTable.grantWriteData(forgetUserSiteF);
+    threadTable.grantReadWriteData(forgetUserSiteF);
     forgetUserSiteF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     // TODO stripe lambda f grant read
