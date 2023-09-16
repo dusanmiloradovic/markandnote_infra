@@ -132,6 +132,23 @@ export class AppStack extends Stack {
       sortKey: { name: "sentDate", type: dynamodb.AttributeType.NUMBER },
     });
 
+    //thread table shall unify the TagThreadTable, ThreadAccessTable and ThreadShareTable in one
+    // as explained in AWS documentation for modelling many to many relationship
+    // Motivation: slowness and cost of the existing functions (each thread has to be queried once from the database for each access)
+
+    const threadTable = new dynamodb.Table(this,"ThreadTable",{
+      partitionKey:{
+        name: "pk",
+        type: dynamodb.AttributeType.STRING
+      },
+      sortKey: {
+        name:"sk",
+        type: dynamodb.AttributeType.STRING
+      }
+    });
+
+    // pk qnd sk represent both Thread-id and user_id
+
     const thumbnailDLQ = new sqs.Queue(this, "ThumbnailDLQ");
     const pageArchivalDLQ = new sqs.Queue(this, "PageArchivalDLQ");
     const thumbnailQueue = new sqs.Queue(this, "ThumbnailQueue", {
