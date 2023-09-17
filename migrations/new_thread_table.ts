@@ -22,7 +22,6 @@ const threadShareTable = process.env.THREAD_SHARE_TABLE;
 async function processThreadInfo(threadInfo: ThreadInfo) {
   let pk = `T_${threadInfo.threadId}`;
   let sk = `T_${threadInfo.threadId}`;
-  threadInfo.ownerName = await getDisplayNameFromUserId(threadInfo.ownerName);
   // thread details will be inserted by the pk only, sk is here to
   // be compatible with the other access patterns
   let putCommandInput: PutCommandInput = {
@@ -122,8 +121,6 @@ async function processThreadInfo(threadInfo: ThreadInfo) {
         invitedUser: item.acceptUser ?? item.invitdeUser, //we don't need to store both, once it is used we don't need the record
         accepted: item.accepted === true,
         declined: item.accepted === false,
-        invitedUserDisplayName,
-        inviterDisplayName,
       };
       const pk = `I_${item.invitedUser}`;
       const sk = `T_${threadInfo.threadId}`;
