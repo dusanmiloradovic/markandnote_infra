@@ -372,7 +372,7 @@ export async function getListOfThreadsForUser(
       isOwner: item.isOwner,
       threadName: item.threadName,
       actionDate:item.actionDate,
-      thumbnailKey:`thumbnails/${item.thumbnailKey}`,
+      thumbnailKey:`thumbnails/${item.thumbnailKey}.jpg`,
       pageTitle:item.pageTitle
     };
   });
