@@ -108,6 +108,16 @@ export interface ThreadInfoDisplay{
   isOwner: boolean;
 }
 
+export type ThreadInfoDisplayWithAccept = ThreadInfoDisplay & {
+  showAccept?: boolean;
+  invitedUser?: string;
+  invitedUserDisplayName?: string;
+  inviter?: string;
+  inviterDisplayName?: string;
+  accepted?: boolean;
+  declined?: boolean;
+};
+
 export async function startPublicThread(
   user: string,
   siteurl: string,
