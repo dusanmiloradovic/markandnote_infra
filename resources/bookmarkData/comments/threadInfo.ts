@@ -109,7 +109,6 @@ export interface ThreadInfoDisplay{
 }
 
 export type ThreadInfoDisplayWithAccept = ThreadInfoDisplay & {
-  showAccept?: boolean;
   invitedUser?: string;
   invitedUserDisplayName?: string;
   inviter?: string;

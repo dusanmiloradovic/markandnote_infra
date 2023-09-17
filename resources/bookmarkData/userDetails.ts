@@ -136,12 +136,16 @@ export async function getDisplayNameFromUserId(userId: string) {
   if (displayNameById[userId]) {
     return displayNameById[userId];
   }
-  return getAttributeFromUserDataTable(userId,"displayName");
+  const displayName =  await getAttributeFromUserDataTable(userId,"displayName");
+  displayNameById[userId] = displayName;
+  return displayName;
 }
 
 export async function getEmailFromUserId(userId: string) {
   if (emailByUserId[userId]) {
     return emailByUserId[userId];
   }
-  return getAttributeFromUserDataTable(userId,"email");
+  const email =  await getAttributeFromUserDataTable(userId,"email");
+  emailByUserId[userId] = email;
+  return email;
 }
