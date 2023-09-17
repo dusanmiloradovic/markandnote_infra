@@ -21,7 +21,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
-  forgetUserSiteHandler,
+  forgetUserSiteHandler, getThreadInfo,
   uploadBrowserThumbnail,
 } from "../resources/apigw";
 import { assignTier } from "../resources/bookmarkData/userCheck";
@@ -468,6 +468,25 @@ export class AppStack extends Stack {
     visitThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     threadTable.grantReadWriteData(visitThreadF);
 
+    const getOneThreadF = new NodejsFunction(this, "getOneThread", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "getThreadInfo",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_TABLE: threadTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    threadTable.grantReadData(getOneThreadF);
+    getOneThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     const verifyUserF = new NodejsFunction(this, "verifyUser", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -722,6 +741,9 @@ export class AppStack extends Stack {
       "deleteUserThreadF",
       deleteUserThreadF
     );
+
+    const getOneThreadIntegration = new  HttpLambdaIntegration("getOneThreadF",getOneThreadF);
+
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -849,6 +871,13 @@ export class AppStack extends Stack {
       integration: deleteThreadIntegration,
       authorizer,
     });
+
+    httpApi.addRoutes({
+      path:"/get-one-thread",
+      methods: [HttpMethod.GET],
+      integration: getOneThreadIntegration,
+      authorizer,
+    })
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
     //     effect: Effect.ALLOW,

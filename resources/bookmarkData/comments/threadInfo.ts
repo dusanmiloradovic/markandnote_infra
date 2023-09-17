@@ -496,3 +496,22 @@ export async function getThreadInfo(
   }
   return threadInfo;
 }
+
+export async function getOneThreadInfo(
+  user:string,
+  threadId: string
+): Promise<ThreadInfo | undefined> {
+  let rez = await ddbDocClient.send(new GetCommand({
+    TableName:threadTable,
+    Key:{pk:`U_${user}`,sk:`T_${threadId}`}
+  }));
+  if (!rez.Item){
+    return undefined;
+  }
+  rez = await ddbDocClient.send(new GetCommand({
+    TableName:threadTable,
+    Key:{pk:`T_${threadId}`,sk:`T_${threadId}`}
+  }));
+  const threadInfo=rez?.Item?.threadInfo;
+  return threadInfo;
+}

@@ -1,15 +1,7 @@
-import { ddbDocClient } from "../resources/bookmarkData/utils/dynamodb";
-import {compress} from "lz-string";
-import {
-  PutCommand,
-  PutCommandInput,
-  ScanCommand,
-  ScanCommandInput,
-} from "@aws-sdk/lib-dynamodb";
-import {
-  ThreadInfo,
-  ThreadInfoDisplay,
-} from "../resources/bookmarkData/comments/threadInfo";
+import {ddbDocClient} from "../resources/bookmarkData/utils/dynamodb";
+import {compressToBase64} from "lz-string";
+import {PutCommand, PutCommandInput, ScanCommand, ScanCommandInput,} from "@aws-sdk/lib-dynamodb";
+import {ThreadInfo, ThreadInfoDisplay,} from "../resources/bookmarkData/comments/threadInfo";
 import md5 = require("md5");
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
@@ -28,7 +20,7 @@ async function processThreadInfo(threadInfo: ThreadInfo) {
   let putCommand = new PutCommand(putCommandInput);
   await ddbDocClient.send(putCommand);
   console.log(`Inserted ${pk}..${sk}`);
-  const pageTitle = compress(threadInfo.pageTitle);
+  const pageTitle = compressToBase64(threadInfo.pageTitle);
   //now put the user info for the owner, most of the time its not there in threadaccess
   const threadDisplayData: ThreadInfoDisplay = {
     actionDate: new Date(threadInfo.started).getTime(), // originaly no info when it was added

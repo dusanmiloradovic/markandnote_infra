@@ -28,7 +28,7 @@ import {
   startPublicThread,
   ThreadInfo,
   toggleForgetAllDiscussionsForSite,
-  visitThread,
+  visitThread, getOneThreadInfo,
 } from "./bookmarkData/comments/threadInfo";
 import {
   acceptOrRejectInvite,
@@ -374,6 +374,26 @@ export const getInvited = async (
   return {
     statusCode: 200,
     body: JSON.stringify(invitedUsers),
+  };
+};
+
+export const getThreadInfo= async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const threadId = qryParams && qryParams["threadId"];
+  if (!threadId) {
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ message: "Invalid threadId" }),
+    };
+  }
+  const oneThread = await getOneThreadInfo(user,threadId);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(oneThread),
   };
 };
 
