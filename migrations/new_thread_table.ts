@@ -12,7 +12,6 @@ import {
   ThreadInfoDisplayWithAccept,
 } from "../resources/bookmarkData/comments/threadInfo";
 import md5 = require("md5");
-import { getDisplayNameFromUserId } from "../resources/bookmarkData/userDetails";
 
 const tagThreadTable = process.env.TAG_THREAD_TABLE;
 const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
@@ -104,12 +103,6 @@ async function processThreadInfo(threadInfo: ThreadInfo) {
     for (const item of result.Items) {
       const actionDate = item.sentDate ?? threadInfoD;
       const isOwner = false; //doesn't matter for invitation
-      const invitedUserDisplayName = await getDisplayNameFromUserId(
-        item.acceptUser ?? item.invitedUser
-      );
-      const inviterDisplayName = await getDisplayNameFromUserId(
-        threadInfo.owner
-      );
       const threadDisplayDataWithAccept: ThreadInfoDisplayWithAccept = {
         actionDate,
         isOwner,
@@ -118,7 +111,7 @@ async function processThreadInfo(threadInfo: ThreadInfo) {
         thumbnailKey: md5(threadInfo.siteurl),
         threadId: threadInfo.threadId,
         inviter: threadInfo.owner, //currently no info who is the inviter
-        invitedUser: item.acceptUser ?? item.invitdeUser, //we don't need to store both, once it is used we don't need the record
+        invitedUser: item.acceptUser ?? item.invitedUser, //we don't need to store both, once it is used we don't need the record
         accepted: item.accepted === true,
         declined: item.accepted === false,
       };
