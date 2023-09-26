@@ -5,10 +5,9 @@ import {
 import {
   addTemporaryUserToAThread,
   addUserToAThread,
-  getThreadInfo,
   hasAccessToThread,
   isOwner,
-  ThreadInfo,
+  ThreadInfo, ThreadInfoDisplayWithAccept,
 } from "../comments/threadInfo";
 import { sendInviteToThread } from "../utils/ses";
 import {
@@ -26,8 +25,7 @@ import {
   getEmailFromUserDataTable, getTier,
 } from "../userCheck";
 
-const threadShareTable = process.env.THREAD_SHARE_TABLE;
-
+const threadTable = process.env.THREAD_TABLE;
 export async function inviteToAThread(
   user: string,
   userEmail: string,
@@ -171,56 +169,28 @@ export async function getAllInvites(user: string): Promise<ThreadInfo[]> {
   return rez.filter((r) => !!r) as ThreadInfo[];
 }
 
-type ThreadWithInvite = ThreadInfo & {
-  sentDate: number;
-  accepted: boolean;
-  declined: boolean; //because in dynamodb accepted may not exist, meaning neither accepted or rejecetd
-  invitedUser: {
-    userId: string;
-    displayName?: string;
-  };
-};
-
 export async function getInvitedUsers(
   user: string
-): Promise<ThreadWithInvite[]> {
+): Promise<ThreadInfoDisplayWithAccept[]> {
   //this is for the inviter to see the status of his invites
   const queryCommand: QueryCommand = new QueryCommand({
-    TableName: threadShareTable,
-    IndexName: "InvitedUsers",
-    KeyConditionExpression: "#owner = :owner",
-    ExpressionAttributeValues: { ":owner": user },
-    ExpressionAttributeNames: { "#owner": "owner" },
+    TableName: threadTable,
+    IndexName: "Inviters",
+    KeyConditionExpression: "#inviter = :inviter",
+    ExpressionAttributeValues: { ":inviter": user },
+    ExpressionAttributeNames: { "#inviter": "inviter" },
     ScanIndexForward: false, //the newest itmes come first
   });
   const result = await ddbDocClient.send(queryCommand);
   if (!result?.Items) {
     return [];
   }
-  const rez: (ThreadWithInvite | undefined)[] = await Promise.all(
+  const rez: (ThreadInfoDisplayWithAccept)[] = await Promise.all(
     result.Items.map(async (r) => {
-      const threadInfo: ThreadInfo | undefined = await getThreadInfo(
-        user,
-        r.threadId
-      );
-      if (!threadInfo) {
-        return undefined;
-      }
-      const rt: ThreadWithInvite = {
-        ...threadInfo,
-        sentDate: r.sentDate,
-        accepted: !!r.accepted,
-        declined: !r.accepted,
-        invitedUser: {
-          userId: r.acceptUser ?? r.invitedUser,
-          displayName: await getAttributeFromUserDataTable(
-            r.acceptUser ?? r.invitedUser,
-            "displayName"
-          ),
-        },
-      };
-      return rt;
+      const invitedUserDisplayName = await getDisplayNameFromUserId(r.invitedUser)
+      return {...r as ThreadInfoDisplayWithAccept,invitedUserDisplayName};
     })
   );
-  return rez.filter((r) => !!r) as ThreadWithInvite[];
+
+  return rez;
 }

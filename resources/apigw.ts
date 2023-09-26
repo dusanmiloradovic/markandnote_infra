@@ -27,7 +27,6 @@ import {
   startPrivateThread,
   startPublicThread,
   ThreadInfo,
-  toggleForgetAllDiscussionsForSite,
   visitThread, getOneThreadInfo,
 } from "./bookmarkData/comments/threadInfo";
 import {
@@ -418,18 +417,6 @@ export const uploadBrowserThumbnail = async (
   };
 };
 
-export const toggleForgetSiteDiscussions = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
-): Promise<APIGatewayProxyResultV2> => {
-  const user = getUserFromApiEvent(event);
-  const body = event.body;
-  const { url, pause } = JSON.parse(body!);
-  await toggleForgetAllDiscussionsForSite(user, url, pause);
-  return {
-    statusCode: 200,
-    body: JSON.stringify("OK"),
-  };
-};
 
 export const getUserTier = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer

@@ -13,23 +13,15 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "../utils/dynamodb";
 import { hash } from "../utils/strings";
-import {
-  getDisplayNameFromUserId,
-  getUserDetailsFromUserId,
-} from "../userDetails";
+import { getDisplayNameFromUserId } from "../userDetails";
 import {
   SendMessageCommand,
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import { UpdateItemInput } from "@aws-sdk/client-dynamodb";
-import { getUserTier } from "../../apigw";
 import { getTier } from "../userCheck";
 
-const md5 = require("md5");
 
-const tagThreadTable = process.env.TAG_THREAD_TABLE;
-const threadAccessTable = process.env.THREAD_ACCESS_TABLE;
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
 const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
 const threadTable = process.env.THREAD_TABLE;
@@ -99,7 +91,7 @@ export interface ThreadInfo {
 
 // we will store this data in thread access table
 // so we can get in one query all the display data
-export interface ThreadInfoDisplay{
+export interface ThreadInfoDisplay {
   threadName: string;
   pageTitle: string; // compressed
   actionDate: number; // depending on the context, the date when the user accepted, we don't care when the thread was created
@@ -259,38 +251,6 @@ export async function addTemporaryUserToAThread(
   await ddbDocClient.send(new PutCommand(pci));
 }
 
-async function extractThreadInfo(
-  output: QueryCommandOutput
-): Promise<ThreadInfo[]> {
-  const rez = await Promise.all(
-    output.Items!.map(async (item) => {
-      console.log(item);
-      const threadId: string = item.threadId;
-      const siteurl: string = item.siteurl;
-      const paused: boolean = item.paused;
-      if (!siteurl || !threadId || paused) {
-        return null;
-      }
-      console.log(`Extracting the ThreadInfo for ${threadId} and ${siteurl}`);
-      const getCommandInput: GetCommandInput = {
-        Key: { siteurl, threadId },
-        TableName: tagThreadTable,
-      };
-      const getCommand = new GetCommand(getCommandInput);
-      let _threadInfo: GetCommandOutput = await ddbDocClient.send(getCommand);
-      const threadInfo: ThreadInfo = _threadInfo.Item?.threadInfo;
-      if (!threadInfo) {
-        return null;
-      }
-      threadInfo.ownerName =
-        (await getDisplayNameFromUserId(threadInfo.owner)) ?? "";
-      threadInfo.thumbnailKey = "thumbnails/" + md5(siteurl) + ".jpg";
-      return threadInfo;
-    })
-  );
-  return rez.filter((x) => x !== null) as ThreadInfo[];
-}
-
 export async function hasAccessToThread(
   user: string,
   threadId: string
@@ -314,44 +274,40 @@ export async function hasAccessToThread(
 
 export async function getListOfThreads(
   user: string,
-  siteurl: string,
-  includeForgotten?: boolean
-): Promise<ThreadInfo[]> {
+  siteurl: string
+): Promise<ThreadInfoDisplay[]> {
+  console.log(
+    `Getting the list of allowed threads for the user ${user} and ${siteurl}`
+  );
+  const threadNameStart = `T_${hash(siteurl)}_`;
   const queryCommand: QueryCommand = new QueryCommand({
-    TableName: tagThreadTable,
-    KeyConditionExpression: "siteurl = :siteurl",
+    TableName: threadTable,
+    IndexName: "ThreadSorted",
+    KeyConditionExpression: "#pk = :pk and begins_with(#sk,:threadNameStart)",
     ExpressionAttributeValues: {
-      ":siteurl": siteurl,
+      ":pk": `U_${user}`,
+      ":threadNameStart": threadNameStart,
     },
+    ExpressionAttributeNames: { "#pk": "pk", "#sk": "sk" },
+    ScanIndexForward: false, //the newest items come first
   });
+
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
 
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
   console.log(`Returning the list of threads for ${user} and ${siteurl}`);
-  let ret: ThreadInfo[] = [];
-
-  for (const item of output.Items) {
-    const threadId: string = item.threadId;
-    const paused: boolean = !includeForgotten && item.paused;
-    let access = !paused && (await hasAccessToThread(user, threadId));
-    if (!paused && threadId.endsWith("_public")) {
-      console.log("Granting the access to the public thread to the user");
-      if (!access) {
-        await addUserToAThread(user, siteurl, threadId);
-      }
-      access = true;
-    }
-    if (!access) {
-      continue;
-    }
-    const threadInfo = item.threadInfo as ThreadInfo;
-    threadInfo.ownerName =
-      (await getDisplayNameFromUserId(threadInfo.owner)) ?? "";
-    ret = [...ret, threadInfo];
-  }
-  return ret;
+  return output.Items.map((item) => {
+    return {
+      threadId: item.threadId,
+      isOwner: item.isOwner,
+      threadName: item.threadName,
+      actionDate: item.actionDate,
+      thumbnailKey: `thumbnails/${item.thumbnailKey}.jpg`,
+      pageTitle: item.pageTitle,
+    };
+  });
 }
 
 export async function getListOfThreadsForUser(
@@ -368,21 +324,21 @@ export async function getListOfThreadsForUser(
     KeyConditionExpression: "#pk = :pk",
     ExpressionAttributeValues: { ":pk": `U_${user}` },
     ExpressionAttributeNames: { "#pk": "pk" },
-    ScanIndexForward: false, //the newest itmes come first
+    ScanIndexForward: false, //the newest items come first
   });
   let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
   if (!output.Items || output.Items.length === 0) {
     return [];
   }
   console.log(`Got the list of allowed threads ${output.Items.length}`);
-  return output.Items.map(item=>{
+  return output.Items.map((item) => {
     return {
       threadId: item.threadId,
       isOwner: item.isOwner,
       threadName: item.threadName,
-      actionDate:item.actionDate,
-      thumbnailKey:`thumbnails/${item.thumbnailKey}.jpg`,
-      pageTitle:item.pageTitle
+      actionDate: item.actionDate,
+      thumbnailKey: `thumbnails/${item.thumbnailKey}.jpg`,
+      pageTitle: item.pageTitle,
     };
   });
 }
@@ -425,11 +381,13 @@ export async function visitThread(user: string, threadId: string) {
 }
 
 export async function deleteThread(user: string, threadId: string) {
+  const pk = `U_${user}`;
+  const sk = `T_${threadId}`;
   const deleteItemInput: DeleteCommandInput = {
-    TableName: threadAccessTable,
+    TableName: threadTable,
     Key: {
-      user,
-      threadId,
+      pk,
+      sk,
     },
   };
   await ddbDocClient.send(new DeleteCommand(deleteItemInput));
@@ -437,7 +395,7 @@ export async function deleteThread(user: string, threadId: string) {
 }
 
 export async function forgetSite(user: string, url: string) {
-  const threads = await getListOfThreads(user, url, true);
+  const threads = await getListOfThreads(user, url);
   await Promise.all(
     threads.map(async (t) => {
       return deleteThread(user, t.threadId);
@@ -445,82 +403,39 @@ export async function forgetSite(user: string, url: string) {
   );
 }
 
-export async function toggleForgetAllDiscussionsForSite(
-  user: string,
-  url: string,
-  forget: boolean
-) {
-  const threads = await getListOfThreads(user, url, true);
-  await Promise.all(
-    threads.map(async (t) => {
-      const updateCommand: UpdateCommandInput = {
-        TableName: threadAccessTable,
-        Key: { user, threadId: t.threadId },
-        UpdateExpression: "SET paused=:paused",
-        ExpressionAttributeValues: { ":paused": forget },
-      };
-      return await ddbDocClient.send(new UpdateCommand(updateCommand));
-    })
-  );
-}
-
-export async function isOwner(user: string, url: string, threadId: string) {
+export async function isOwner(user: string, url: string, threadId: string): Promise<boolean> {
   const getCommandInput: GetCommandInput = {
-    TableName: tagThreadTable,
-    Key: { siteurl: url, threadId },
+    TableName: threadTable,
+    Key: { pk: `U_${user}`, sk:`T_${threadId}` },
   };
   const result = await ddbDocClient.send(new GetCommand(getCommandInput));
-  if (!result?.Item?.threadInfo?.owner) {
+
+  if (!result.Item){
     return false;
   }
-  return result.Item.threadInfo.owner === user;
+  return result.Item.isOwner;
 }
 
-export async function getThreadInfo(
+
+export async function getOneThreadInfo(
   user: string,
   threadId: string
 ): Promise<ThreadInfo | undefined> {
-  const rez = await ddbDocClient.send(
+  let rez = await ddbDocClient.send(
     new GetCommand({
-      TableName: threadAccessTable,
-      Key: {
-        user,
-        threadId,
-      },
+      TableName: threadTable,
+      Key: { pk: `U_${user}`, sk: `T_${threadId}` },
     })
   );
   if (!rez.Item) {
     return undefined;
   }
-  const siteurl = rez.Item.siteurl;
-  const threadAccessOutput = await ddbDocClient.send(
+  rez = await ddbDocClient.send(
     new GetCommand({
-      TableName: tagThreadTable,
-      Key: { siteurl, threadId },
+      TableName: threadTable,
+      Key: { pk: `T_${threadId}`, sk: `T_${threadId}` },
     })
   );
-  const threadInfo = threadAccessOutput?.Item?.threadInfo;
-  if (threadInfo) {
-    threadInfo.thumbnailKey = "thumbnails/" + md5(siteurl) + ".jpg";
-  }
-  return threadInfo;
-}
-
-export async function getOneThreadInfo(
-  user:string,
-  threadId: string
-): Promise<ThreadInfo | undefined> {
-  let rez = await ddbDocClient.send(new GetCommand({
-    TableName:threadTable,
-    Key:{pk:`U_${user}`,sk:`T_${threadId}`}
-  }));
-  if (!rez.Item){
-    return undefined;
-  }
-  rez = await ddbDocClient.send(new GetCommand({
-    TableName:threadTable,
-    Key:{pk:`T_${threadId}`,sk:`T_${threadId}`}
-  }));
-  const threadInfo=rez?.Item?.threadInfo;
+  const threadInfo = rez?.Item?.threadInfo;
   return threadInfo;
 }

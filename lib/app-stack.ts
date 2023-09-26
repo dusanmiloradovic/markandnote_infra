@@ -156,7 +156,16 @@ export class AppStack extends Stack {
       indexName: "ThreadSorted",
       projectionType: dynamodb.ProjectionType.ALL,
       sortKey: { name: "actionDate", type: dynamodb.AttributeType.NUMBER },
-    })
+    });
+    threadTable.addGlobalSecondaryIndex({
+      indexName: "Inviters",
+      partitionKey: {
+        name: "inviter",
+        type: dynamodb.AttributeType.STRING
+      },
+      sortKey: { name: "actionDate", type: dynamodb.AttributeType.NUMBER },
+      projectionType: dynamodb.ProjectionType.ALL,
+    });
 
 
     // pk qnd sk represent both Thread-id and user_id
@@ -529,32 +538,6 @@ export class AppStack extends Stack {
       }
     );
 
-    const toggleForgetSiteDiscussionsF = new NodejsFunction(
-      this,
-      "toggleForgetSiteDiscussions",
-      {
-        memorySize: 1024,
-        timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_16_X,
-        handler: "toggleForgetSiteDiscussions",
-        entry: path.join(__dirname, `/../resources/apigw.ts`),
-        bundling: {
-          minify: true,
-          externalModules: ["aws-sdk"],
-        },
-        environment: {
-          TAG_THREAD_TABLE: tagThreadTable.tableName,
-          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-          THREAD_TABLE: threadTable.tableName,
-          USER_POOL_ID: process.env.USER_POOL_ID!,
-          USER_POOL_NAME: process.env.USER_POOL_NAME!,
-        },
-      }
-    );
-    tagThreadTable.grantReadData(toggleForgetSiteDiscussionsF);
-    threadAccessTable.grantReadWriteData(toggleForgetSiteDiscussionsF);
-    uploadBrowserThumbnailF.role?.attachInlinePolicy(cognitoListUsersPolicy);
-
     //This lambda function should not be used in API gateway - only for integration with Payment processor and admin use
     const assignTierFunctionF = new NodejsFunction(this, "assignTier", {
       memorySize: 1024,
@@ -725,11 +708,6 @@ export class AppStack extends Stack {
       uploadBrowserThumbnailF
     );
 
-    const toggleForgetSiteDiscussionsIntegration = new HttpLambdaIntegration(
-      "toggleForgetSiteDiscussions",
-      toggleForgetSiteDiscussionsF
-    );
-
     const getTierIntegration = new HttpLambdaIntegration("getTierF", getTierF);
 
     const forgetSiteIntegration = new HttpLambdaIntegration(
@@ -841,13 +819,6 @@ export class AppStack extends Stack {
       path: "/upload-browser-thumbnail",
       methods: [HttpMethod.POST],
       integration: uploadBrowserThumbnailIntegration,
-      authorizer,
-    });
-
-    httpApi.addRoutes({
-      path: "/toggle-forget-site-discussions",
-      methods: [HttpMethod.POST],
-      integration: toggleForgetSiteDiscussionsIntegration,
       authorizer,
     });
 
