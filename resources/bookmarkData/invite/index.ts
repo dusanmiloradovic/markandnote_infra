@@ -3,11 +3,11 @@ import {
   getDisplayNameFromUserId,
 } from "../userDetails";
 import {
-  addTemporaryUserToAThread,
   addUserToAThread,
+  getThreadInfoRecord,
   hasAccessToThread,
   isOwner,
-  ThreadInfo, ThreadInfoDisplayWithAccept,
+  ThreadInfoDisplayWithAccept,
 } from "../comments/threadInfo";
 import { sendInviteToThread } from "../utils/ses";
 import {
@@ -20,12 +20,11 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 // @ts-ignore
 import { randomUUID } from "crypto";
-import {
-  getAttributeFromUserDataTable,
-  getEmailFromUserDataTable, getTier,
-} from "../userCheck";
+import { getEmailFromUserDataTable, getTier } from "../userCheck";
+import md5 = require("md5");
 
 const threadTable = process.env.THREAD_TABLE;
+
 export async function inviteToAThread(
   user: string,
   userEmail: string,
@@ -35,9 +34,9 @@ export async function inviteToAThread(
   email?: string,
   invitedUser?: string //It neither email nor invitedUser is sent we don't send the email, just create the link
 ) {
-  if (!threadId.endsWith("_public")){
-    const tier = await getTier(user,userEmail);
-    if (tier === "freeTier" || tier === "Tier1"){
+  if (!threadId.endsWith("_public")) {
+    const tier = await getTier(user, userEmail);
+    if (tier === "freeTier" || tier === "Tier1") {
       //Tier1 - has the private threads only for himself
       throw new Error("You don't have permissions to share private threads");
     }
@@ -73,8 +72,7 @@ export async function insertInvite(
   _invitedUser?: string // in case this is empty we need a temporary user id
 ): Promise<string> {
   // This function is not sending the email
-  // It is not creating the link either. User can send maximum 5 invites for a private thread
-  // and unlimited number for a public
+  // It is not creating the link either.
   // From the application user can choose that either:
   // 1. Send the invite to a user already invited before (that accepted the invitation) - the invitation will go over email
   // 2. Send the invite to a user via email
@@ -84,27 +82,38 @@ export async function insertInvite(
   // once the user clicks on the link, the website will ask him to login or register, and then the
   // invite will be inserted in the database
   // in case 3 we will create the temporary user id and insert to thread access table
-  const temporary = !_invitedUser;
   const hasAccessToAThread = await hasAccessToThread(user, threadId);
   if (!hasAccessToAThread) {
     throw Error("You don't have access to this conversation");
   }
-  const owner = await isOwner(user, url, threadId);
-  console.log(`Got ${owner} for ${user}, ${url} and ${threadId}`);
-  if (!threadId.endsWith("_public") && owner === false) {
+  const owner = await isOwner(user, threadId);
+  if (!threadId.endsWith("_public") && !owner) {
+    //TODO maybe permit inviting?
     throw Error("You are not the owner of the thread");
   }
-
-
+  const threadInfo = await getThreadInfoRecord(threadId);
+  if (!threadInfo) {
+    throw new Error(`No thread with id ${threadId}`);
+  }
   const invitedUser = _invitedUser ?? `temp_${randomUUID()}`;
+
+  const threadDisplayDataWithAccept: ThreadInfoDisplayWithAccept = {
+    actionDate: new Date().getTime(),
+    isOwner: owner,
+    pageTitle: threadInfo.pageTitle,
+    threadName: threadInfo.threadName,
+    thumbnailKey: md5(threadInfo.siteurl),
+    threadId: threadInfo.threadId,
+    inviter: user, //currently no info who is the inviter
+    invitedUser, //we don't need to store both, once it is used we don't need the record
+    accepted: false,
+    declined: false,
+  };
+  const pk = `I_${invitedUser}`;
+  const sk = `T_${threadId}`;
   const putCommandInput: PutCommandInput = {
-    TableName: threadShareTable,
-    Item: {
-      owner: user,
-      threadId,
-      invitedUser,
-      sentDate: new Date().getTime(),
-    },
+    TableName: threadTable,
+    Item: { pk, sk, ...threadDisplayDataWithAccept },
   };
 
   await ddbDocClient.send(new PutCommand(putCommandInput));
@@ -112,11 +121,7 @@ export async function insertInvite(
   // Therefore, when we invite someone WITHOUT the real user id
   // we will create the temporary user id, and that temporary user id will be a part of the link
   // after some time the temporary user id will expire, and will be removed from the thread access table
-  if (temporary) {
-    await addTemporaryUserToAThread(invitedUser, url, threadId);
-  } else {
-    await addUserToAThread(invitedUser, url, threadId);
-  }
+  await addUserToAThread(invitedUser, threadId);
   return invitedUser;
 }
 
@@ -127,46 +132,58 @@ export async function acceptOrRejectInvite(
   accept: boolean
 ) {
   const updateCommandInput: UpdateCommandInput = {
-    Key: { invitedUser: invitedUser ?? user, threadId },
-    TableName: threadShareTable,
-    UpdateExpression: "SET accepted=:accept, acceptUser=:acceptUser",
-    ExpressionAttributeValues: { ":accept": accept, ":acceptUser": user },
+    Key: { pk: `I_${invitedUser}`, sk: `T_${threadId}` },
+    TableName: threadTable,
+    UpdateExpression:
+      "SET accepted=:accept, declined=:declined, acceptUser=:acceptUser",
+    ExpressionAttributeValues: {
+      ":accept": accept,
+      ":acceptUser": user,
+      ":declined": !accept,
+    },
   };
   await ddbDocClient.send(new UpdateCommand(updateCommandInput));
 
   if (accept && user !== invitedUser) {
-    const threadInfo = await getThreadInfo(invitedUser, threadId);
-    const siteurl = threadInfo?.siteurl;
-    if (!siteurl) {
-      console.log(`No siteurl for ${invitedUser} and ${threadId}`);
-      return;
-    }
-    await addUserToAThread(user, siteurl, threadId);
+    await addUserToAThread(user, threadId);
   }
 }
 
-export async function getAllInvites(user: string): Promise<ThreadInfo[]> {
+export async function getAllInvites(
+  user: string
+): Promise<ThreadInfoDisplayWithAccept[]> {
   //find all the threads user has been invited to
   //The temporary user can also be passed (in case we send the invite link manually)
   const result = await ddbDocClient.send(
     new QueryCommand({
-      TableName: threadShareTable,
-      KeyConditionExpression: "invitedUser = :invitedUser",
-      FilterExpression: "attribute_not_exists(accepted)",
+      TableName: threadTable,
+      IndexName: "ThreadSorted",
+      KeyConditionExpression: "#pk = :pk",
+      FilterExpression: "#accepted=:accepted and #declined=:declined",
       ExpressionAttributeValues: {
-        ":invitedUser": user,
+        ":pk": `I_${user}`,
+        ":accepted": false,
+        ":declined": false,
       },
+      ExpressionAttributeNames: {
+        "#pk": "pk",
+        "#accepted": "accepted",
+        "#declined": "declined",
+      },
+      ScanIndexForward: false,
     })
   );
   if (!result?.Items || result.Items?.length === 0) {
     return [];
   }
-  const rez = await Promise.all(
-    result.Items.map(async (item) => {
-      return await getThreadInfo(user, item.threadId);
+  return await Promise.all(
+    result.Items.map(async (r) => {
+      const invitedUserDisplayName = await getDisplayNameFromUserId(
+        r.invitedUser
+      );
+      return { ...(r as ThreadInfoDisplayWithAccept), invitedUserDisplayName };
     })
   );
-  return rez.filter((r) => !!r) as ThreadInfo[];
 }
 
 export async function getInvitedUsers(
@@ -185,12 +202,12 @@ export async function getInvitedUsers(
   if (!result?.Items) {
     return [];
   }
-  const rez: (ThreadInfoDisplayWithAccept)[] = await Promise.all(
+  return await Promise.all(
     result.Items.map(async (r) => {
-      const invitedUserDisplayName = await getDisplayNameFromUserId(r.invitedUser)
-      return {...r as ThreadInfoDisplayWithAccept,invitedUserDisplayName};
+      const invitedUserDisplayName = await getDisplayNameFromUserId(
+        r.invitedUser
+      );
+      return { ...(r as ThreadInfoDisplayWithAccept), invitedUserDisplayName };
     })
   );
-
-  return rez;
 }

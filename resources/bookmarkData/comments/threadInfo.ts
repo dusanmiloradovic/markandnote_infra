@@ -5,7 +5,6 @@ import {
   GetCommandInput,
   GetCommandOutput,
   PutCommand,
-  PutCommandInput,
   QueryCommand,
   QueryCommandOutput,
   UpdateCommand,
@@ -20,7 +19,7 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { getTier } from "../userCheck";
-
+import md5 = require("md5");
 
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
 const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
@@ -45,34 +44,24 @@ async function postUrlToPageArchivalQueue(url: string) {
 }
 
 async function putThreadInfo(
-  url: string,
   threadId: string,
   user: string,
   threadInfo: ThreadInfo
 ) {
   await ddbDocClient.send(
     new PutCommand({
-      TableName: tagThreadTable,
+      TableName: threadTable,
       Item: {
-        siteurl: url,
-        threadId,
-        created: user,
+        pk: `T_${threadId}`,
+        sk: `T_${threadId}`,
+
         threadInfo,
       },
+      ConditionExpression: "attribute_not_exist(pk)"
     })
   );
 
-  let pci: PutCommandInput = {
-    TableName: threadAccessTable,
-    Item: {
-      user,
-      threadId,
-      siteurl: url,
-      createdOn: new Date().getTime(),
-    },
-  };
-
-  await ddbDocClient.send(new PutCommand(pci));
+  await addUserToAThread(user, threadId,threadInfo);
 }
 
 type ISODateTime = string;
@@ -116,25 +105,6 @@ export async function startPublicThread(
 ): Promise<ThreadInfo> {
   try {
     let threadId = +hash(siteurl) + "_public";
-    const queryCommand: QueryCommand = new QueryCommand({
-      TableName: tagThreadTable,
-      KeyConditionExpression: "siteurl = :siteurl",
-      FilterExpression: "threadInfo.threadName = :threadName",
-      ExpressionAttributeValues: {
-        ":siteurl": siteurl,
-        ":threadName": "public",
-      },
-    });
-    let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
-    if (output.Items && output.Items.length !== 0) {
-      //if no output, can create the public
-      // in the future think about the scenario of creating two public threads
-      console.log("The items that already exist for this url");
-      for (const i of output.Items) {
-        console.log(i);
-      }
-      throw Error(`Public thread already exists for this web page`);
-    }
     const ownerName = await getDisplayNameFromUserId(user);
     const threadInfo: ThreadInfo = {
       owner: user,
@@ -145,11 +115,9 @@ export async function startPublicThread(
       ownerName: ownerName ?? user,
       pageTitle,
     };
-
-    await putThreadInfo(siteurl, threadId, user, threadInfo);
+    await putThreadInfo(threadId, user, threadInfo);
     // await postUrlToThumbnailQueue(siteurl);
     // Instead, we use the direct upload form the browser. Keep it commented just in case
-
     return threadInfo;
   } catch (e) {
     console.log("got the exception while starting the public thread  ");
@@ -173,17 +141,6 @@ export async function startPrivateThread(
   }
 
   const threadId = hash(siteurl) + "_" + threadName; //thread names unique for url, not globally
-  const queryCommand: QueryCommand = new QueryCommand({
-    TableName: tagThreadTable,
-    KeyConditionExpression: "siteurl = :siteurl and threadId=:threadId",
-    ExpressionAttributeValues: { ":siteurl": siteurl, ":threadId": threadId },
-  });
-  let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
-  if (output.Items?.length !== 0) {
-    //if no output, can create the public
-    // in the future think about the scenario of creating two public threads
-    throw Error(`Thread with the same name already exists for this url`);
-  }
   const threadInfo: ThreadInfo = {
     owner: user,
     siteurl,
@@ -194,7 +151,7 @@ export async function startPrivateThread(
     threadId,
     pageTitle,
   };
-  await putThreadInfo(siteurl, threadId, user, threadInfo);
+  await putThreadInfo( threadId, user, threadInfo);
   // await postUrlToThumbnailQueue(siteurl);
   // Instead, we use the direct upload form the browser. Keep it commented just in case
   await postUrlToPageArchivalQueue(siteurl);
@@ -204,8 +161,8 @@ export async function startPrivateThread(
 
 export async function addUserToAThread(
   user: string,
-  siteurl: string,
-  threadId: string
+  threadId: string,
+  _threadInfo?: ThreadInfo
 ) {
   // When the user opens a plugin for a certain page (for example, he highlights something on the page, or highlights and click comment)
   // first the existing thread ids are pulled for the plugin, and then , for public thread we just add the user for the existing thread
@@ -214,52 +171,39 @@ export async function addUserToAThread(
 
   // THIS is effectively an user invite without the email, when he goes to page, he will see the list of thread he can join
 
-  let pci: PutCommandInput = {
-    TableName: threadAccessTable,
-    Item: {
-      user,
-      threadId,
-      siteurl,
-      lastVisit: new Date().getTime(),
-      createdOn: new Date().getTime(),
-    },
-  };
+  const threadInfo = _threadInfo ?? (await getThreadInfoRecord(threadId));
+  if (!threadInfo) {
+    return;
+  }
 
-  await ddbDocClient.send(new PutCommand(pci));
+  const threadDisplayData: ThreadInfoDisplay = {
+    actionDate: new Date().getTime(),
+    isOwner: threadInfo.owner === user,
+    pageTitle: threadInfo.pageTitle,
+    threadName: threadInfo.threadName,
+    thumbnailKey: md5(threadInfo.siteurl),
+    threadId,
+  };
+  const pk = `U_${user}`;
+  const sk = `T_${threadId}`;
+  const putCommandInput = {
+    Item: { pk, sk, threadDisplayData },
+    TableName: threadTable,
+  };
+  const putCommand = new PutCommand(putCommandInput);
+  await ddbDocClient.send(putCommand);
 }
 
-export async function addTemporaryUserToAThread(
-  userEmail: string,
-  siteurl: string,
-  threadId: string
-) {
-  console.log(
-    `Trying to add the temporary user ${userEmail} for site ${siteurl} to a thread ${threadId}`
-  );
-  // if the user is not yet registered, we will insert his email instead until he registers, than that will be updated to his userid
-  let pci: PutCommandInput = {
-    TableName: threadAccessTable,
-    Item: {
-      user: userEmail,
-      threadId,
-      siteurl,
-      temporary: true,
-      addedTemporaryOn: new Date().getTime(),
-    },
-  };
-
-  await ddbDocClient.send(new PutCommand(pci));
-}
 
 export async function hasAccessToThread(
   user: string,
   threadId: string
 ): Promise<boolean> {
   const getCommandInput: GetCommandInput = {
-    TableName: threadAccessTable,
+    TableName: threadTable,
     Key: {
-      user,
-      threadId,
+      pk: `U_${user}`,
+      sk: `T_${threadId}`,
     },
   };
 
@@ -352,14 +296,15 @@ export async function getPublicThreadAndStartIfNotExists(
   // we have upon first call to this function to insert an item into table ThreadAccess
   // so next time it will come, and it will come with get list of threads lambda
   // For the public thread the key is always hash(url)+"_public"\
+  const threadId=hash(siteurl) + "_public";
   const data: GetCommandOutput = await ddbDocClient.send(
     new GetCommand({
-      TableName: tagThreadTable,
-      Key: { threadId: hash(siteurl) + "_public", siteurl },
+      TableName: threadTable,
+      Key: { pk:`T_${threadId}`, sk:`T_${threadId}` },
     })
   );
   if (data.Item) {
-    await addUserToAThread(user, siteurl, hash(siteurl) + "_public");
+    await addUserToAThread(user, threadId);
     return data.Item.threadId;
   }
   return await startPublicThread(user, pageTitle, siteurl);
@@ -369,12 +314,12 @@ export async function visitThread(user: string, threadId: string) {
   // updates the time of the access to a thread, user will see the list of his most recent
   // visited discussions on the website
   const updateItemInput: UpdateCommandInput = {
-    TableName: threadAccessTable,
+    TableName: threadTable,
     Key: {
-      user,
-      threadId,
+      pk: `U_${user}`,
+      sk: `T_${threadId}`,
     },
-    UpdateExpression: "SET lastVisit=:lastVisit",
+    UpdateExpression: "SET actionDate=:lastVisit",
     ExpressionAttributeValues: { ":lastVisit": new Date().getTime() },
   };
   await ddbDocClient.send(new UpdateCommand(updateItemInput));
@@ -403,19 +348,33 @@ export async function forgetSite(user: string, url: string) {
   );
 }
 
-export async function isOwner(user: string, url: string, threadId: string): Promise<boolean> {
+export async function isOwner(
+  user: string,
+  threadId: string
+): Promise<boolean> {
   const getCommandInput: GetCommandInput = {
     TableName: threadTable,
-    Key: { pk: `U_${user}`, sk:`T_${threadId}` },
+    Key: { pk: `U_${user}`, sk: `T_${threadId}` },
   };
   const result = await ddbDocClient.send(new GetCommand(getCommandInput));
 
-  if (!result.Item){
+  if (!result.Item) {
     return false;
   }
   return result.Item.isOwner;
 }
 
+export async function getThreadInfoRecord(
+  threadId: string
+): Promise<ThreadInfo | undefined> {
+  const rez = await ddbDocClient.send(
+    new GetCommand({
+      TableName: threadTable,
+      Key: { pk: `T_${threadId}`, sk: `T_${threadId}` },
+    })
+  );
+  return rez?.Item?.threadInfo;
+}
 
 export async function getOneThreadInfo(
   user: string,
@@ -430,12 +389,5 @@ export async function getOneThreadInfo(
   if (!rez.Item) {
     return undefined;
   }
-  rez = await ddbDocClient.send(
-    new GetCommand({
-      TableName: threadTable,
-      Key: { pk: `T_${threadId}`, sk: `T_${threadId}` },
-    })
-  );
-  const threadInfo = rez?.Item?.threadInfo;
-  return threadInfo;
+  return getThreadInfoRecord(threadId);
 }
