@@ -199,8 +199,6 @@ export class AppStack extends Stack {
         BUCKET: bucket.bucketName,
         IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_TABLE: threadTable.tableName,
       },
     });
@@ -208,8 +206,6 @@ export class AppStack extends Stack {
     bucket.grantReadWrite(setBookmarkDataF);
     ignoreCommentsTable.grantReadWriteData(setBookmarkDataF);
     ignoreUsersTable.grantReadWriteData(setBookmarkDataF);
-    tagThreadTable.grantReadWriteData(setBookmarkDataF);
-    threadAccessTable.grantReadWriteData(setBookmarkDataF);
     threadTable.grantReadWriteData(setBookmarkDataF);
 
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
@@ -226,8 +222,6 @@ export class AppStack extends Stack {
         BUCKET: bucket.bucketName,
         IGNORE_COMMENTS_TABLE: ignoreCommentsTable.tableName,
         IGNORE_USERS_TABLE: ignoreUsersTable.tableName,
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_TABLE: threadTable.tableName,
       },
     });
@@ -235,8 +229,6 @@ export class AppStack extends Stack {
     bucket.grantRead(getBookmarkDataF);
     ignoreCommentsTable.grantReadData(getBookmarkDataF);
     ignoreUsersTable.grantReadData(getBookmarkDataF);
-    tagThreadTable.grantReadData(getBookmarkDataF);
-    threadAccessTable.grantReadData(getBookmarkDataF);
     threadTable.grantReadData(getBookmarkDataF);
 
     const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
@@ -283,8 +275,6 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
@@ -293,8 +283,6 @@ export class AppStack extends Stack {
         THREAD_TABLE: threadTable.tableName,
       },
     });
-    tagThreadTable.grantReadWriteData(startThreadF);
-    threadAccessTable.grantReadWriteData(startThreadF);
     userDataTable.grantReadWriteData(startThreadF);
     startThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     threadTable.grantReadWriteData(startThreadF);
@@ -310,16 +298,12 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         USER_DATA_TABLE: userDataTable.tableName,
         THREAD_TABLE: threadTable.tableName,
       },
     });
-    tagThreadTable.grantReadData(getThreadsF);
-    threadAccessTable.grantReadData(getThreadsF);
     threadAccessTable.grantWriteData(getThreadsF);
     userDataTable.grantReadData(getThreadsF);
     threadTable.grantReadData(getThreadsF);
@@ -339,16 +323,12 @@ export class AppStack extends Stack {
           externalModules: ["aws-sdk"],
         },
         environment: {
-          TAG_THREAD_TABLE: tagThreadTable.tableName,
-          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
           THREAD_TABLE: threadTable.tableName,
           USER_POOL_ID: process.env.USER_POOL_ID!,
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
         },
       }
     );
-    tagThreadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
-    threadAccessTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
       cognitoListUsersPolicy
@@ -365,18 +345,12 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-        THREAD_SHARE_TABLE: threadShareTable.tableName,
         THREAD_TABLE: threadTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    tagThreadTable.grantReadData(inviteUserF);
-    threadAccessTable.grantReadWriteData(inviteUserF);
-    threadShareTable.grantReadWriteData(inviteUserF);
     threadTable.grantReadWriteData(inviteUserF);
     userDataTable.grantReadData(inviteUserF);
     inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
@@ -395,17 +369,10 @@ export class AppStack extends Stack {
           externalModules: ["aws-sdk"],
         },
         environment: {
-          THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-          THREAD_SHARE_TABLE: threadShareTable.tableName,
-          TAG_THREAD_TABLE: tagThreadTable.tableName,
           THREAD_TABLE: threadTable.tableName,
         },
       }
     );
-
-    threadAccessTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
-    threadShareTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
-    tagThreadTable.grantReadData(acceptOrRejectThreadInvitationF);
     threadTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
 
     const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
@@ -419,16 +386,12 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-        THREAD_SHARE_TABLE: threadShareTable.tableName,
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_TABLE: threadTable.tableName,
+        USER_DATA_TABLE: userDataTable.tableName,
       },
     });
 
-    threadAccessTable.grantReadData(getThreadInvitesF);
-    threadShareTable.grantReadData(getThreadInvitesF);
-    tagThreadTable.grantReadData(getThreadInvitesF);
+    userDataTable.grantReadData(getThreadInvitesF);
     threadTable.grantReadData(getThreadInvitesF);
 
     const getInvitedF = new NodejsFunction(this, "getInvited", {
@@ -442,17 +405,11 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
-        THREAD_SHARE_TABLE: threadShareTable.tableName,
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
         THREAD_TABLE: threadTable.tableName,
         USER_DATA_TABLE: userDataTable.tableName,
       },
     });
 
-    threadAccessTable.grantReadData(getInvitedF);
-    threadShareTable.grantReadData(getInvitedF);
-    tagThreadTable.grantReadData(getInvitedF);
     userDataTable.grantReadData(getInvitedF);
     threadTable.grantReadData(getInvitedF);
 
@@ -467,13 +424,11 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    threadAccessTable.grantReadWriteData(visitThreadF);
     visitThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     threadTable.grantReadWriteData(visitThreadF);
 
@@ -600,16 +555,11 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    tagThreadTable.grantReadData(deleteUserThreadF);
-    threadAccessTable.grantReadData(deleteUserThreadF);
-    threadAccessTable.grantWriteData(deleteUserThreadF);
     deleteUserThreadF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     threadTable.grantReadWriteData(deleteUserThreadF);
 
@@ -624,16 +574,11 @@ export class AppStack extends Stack {
         externalModules: ["aws-sdk"],
       },
       environment: {
-        TAG_THREAD_TABLE: tagThreadTable.tableName,
-        THREAD_ACCESS_TABLE: threadAccessTable.tableName,
         THREAD_TABLE: threadTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    tagThreadTable.grantReadData(forgetUserSiteF);
-    threadAccessTable.grantReadData(forgetUserSiteF);
-    threadAccessTable.grantWriteData(forgetUserSiteF);
     threadTable.grantReadWriteData(forgetUserSiteF);
     forgetUserSiteF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
