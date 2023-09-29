@@ -181,7 +181,15 @@ export async function getAllInvites(
       const invitedUserDisplayName = await getDisplayNameFromUserId(
         r.invitedUser
       );
-      return { ...(r as ThreadInfoDisplayWithAccept), invitedUserDisplayName };
+      const inviterDisplayName = await getDisplayNameFromUserId(
+          r.inviter
+      );
+      return {
+        ...(r as ThreadInfoDisplayWithAccept),
+        invitedUserDisplayName,
+        inviterDisplayName,
+        thumbnailKey: `thumbnails/${r.thumbnailKey}.jpg`,
+      };
     })
   );
 }
@@ -207,7 +215,15 @@ export async function getInvitedUsers(
       const invitedUserDisplayName = await getDisplayNameFromUserId(
         r.invitedUser
       );
-      return { ...(r as ThreadInfoDisplayWithAccept), invitedUserDisplayName };
+      const inviterDisplayName = await getDisplayNameFromUserId(
+          r.inviter
+      );
+      return {
+        ...(r as ThreadInfoDisplayWithAccept),
+        invitedUserDisplayName,
+        inviterDisplayName,
+        thumbnailKey: `thumbnails/${r.thumbnailKey}.jpg`,
+      };
     })
   );
 }
