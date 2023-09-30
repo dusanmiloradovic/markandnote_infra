@@ -189,6 +189,7 @@ export async function addUserToAThread(
   const putCommandInput = {
     Item: { pk, sk, ...threadDisplayData },
     TableName: threadTable,
+    ConditionExpression: "attribute_not_exists(pk)"
   };
   const putCommand = new PutCommand(putCommandInput);
   await ddbDocClient.send(putCommand);

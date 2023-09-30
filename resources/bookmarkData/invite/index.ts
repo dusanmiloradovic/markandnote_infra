@@ -131,8 +131,10 @@ export async function acceptOrRejectInvite(
   threadId: string,
   accept: boolean
 ) {
+  const pk = invitedUser?`I_${invitedUser}`:`I_${user}`;
+  const sk = `T_${threadId}`;
   const updateCommandInput: UpdateCommandInput = {
-    Key: { pk: `I_${invitedUser}`, sk: `T_${threadId}` },
+    Key: { pk, sk },
     TableName: threadTable,
     UpdateExpression:
       "SET accepted=:accept, declined=:declined, acceptUser=:acceptUser",
@@ -140,11 +142,14 @@ export async function acceptOrRejectInvite(
       ":accept": accept,
       ":acceptUser": user,
       ":declined": !accept,
+      ":pk":pk,
+      ":sk":sk,
     },
+    ConditionExpression: "pk=:pk and sk=:sk"//so if the user wasn't invited this will fail
   };
   await ddbDocClient.send(new UpdateCommand(updateCommandInput));
 
-  if (accept && user !== invitedUser) {
+  if (accept){
     await addUserToAThread(user, threadId);
   }
 }
