@@ -98,40 +98,6 @@ export class AppStack extends Stack {
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
-    const tagThreadTable = new dynamodb.Table(this, "TagThreadTable", {
-      partitionKey: { name: "siteurl", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
-    });
-
-    const threadAccessTable = new dynamodb.Table(this, "ThreadAccessTable", {
-      partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
-      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
-    });
-
-    threadAccessTable.addLocalSecondaryIndex({
-      indexName: "ThreadAccessSorted",
-      projectionType: dynamodb.ProjectionType.ALL,
-      sortKey: { name: "createdOn", type: dynamodb.AttributeType.NUMBER },
-    });
-
-    const threadShareTable = new dynamodb.Table(this, "ThreadShareTable", {
-      partitionKey: {
-        name: "invitedUser",
-        type: dynamodb.AttributeType.STRING,
-      },
-      sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
-    });
-
-    threadShareTable.addGlobalSecondaryIndex({
-      indexName: "InvitedUsers",
-      partitionKey: {
-        name: "owner",
-        type: dynamodb.AttributeType.STRING,
-      },
-      projectionType: dynamodb.ProjectionType.ALL,
-      sortKey: { name: "sentDate", type: dynamodb.AttributeType.NUMBER },
-    });
-
     //thread table shall unify the TagThreadTable, ThreadAccessTable and ThreadShareTable in one
     // as explained in AWS documentation for modelling many-to-many relationship
     // Motivation: slowness and cost of the existing functions (each thread has to be queried once from the database for each access)
@@ -304,7 +270,6 @@ export class AppStack extends Stack {
         THREAD_TABLE: threadTable.tableName,
       },
     });
-    threadAccessTable.grantWriteData(getThreadsF);
     userDataTable.grantReadData(getThreadsF);
     threadTable.grantReadData(getThreadsF);
     getThreadsF.role?.attachInlinePolicy(cognitoListUsersPolicy);

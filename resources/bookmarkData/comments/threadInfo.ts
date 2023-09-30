@@ -57,7 +57,7 @@ async function putThreadInfo(
 
         threadInfo,
       },
-      ConditionExpression: "attribute_not_exist(pk)"
+      ConditionExpression: "attribute_not_exists(pk)"
     })
   );
 
