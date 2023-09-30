@@ -187,7 +187,7 @@ export async function addUserToAThread(
   const pk = `U_${user}`;
   const sk = `T_${threadId}`;
   const putCommandInput = {
-    Item: { pk, sk, threadDisplayData },
+    Item: { pk, sk, ...threadDisplayData },
     TableName: threadTable,
   };
   const putCommand = new PutCommand(putCommandInput);
