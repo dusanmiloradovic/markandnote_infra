@@ -228,7 +228,8 @@ export async function getListOfThreads(
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadTable,
     IndexName: "ThreadSorted",
-    KeyConditionExpression: "#pk = :pk and begins_with(#sk,:threadNameStart)",
+    KeyConditionExpression: "#pk = :pk",
+    FilterExpression: "begins_with(#sk,:threadNameStart)",
     ExpressionAttributeValues: {
       ":pk": `U_${user}`,
       ":threadNameStart": threadNameStart,
