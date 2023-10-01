@@ -272,7 +272,7 @@ export const visitThreadHandler = async (
     };
   }
   await visitThread(user, threadId);
-  return { body: "OK", statusCode: 200 };
+  return { body: JSON.stringify("OK"), statusCode: 200 };
 };
 
 export const getPublicThreadAndStartIfNotExistsHandler = async (
