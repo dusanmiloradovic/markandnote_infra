@@ -86,7 +86,7 @@ export class AppStack extends Stack {
 
     userDataTable.addGlobalSecondaryIndex({
       indexName: "UserEmail",
-      partitionKey:{
+      partitionKey: {
         name: "email",
         type: dynamodb.AttributeType.STRING,
       },
@@ -103,15 +103,15 @@ export class AppStack extends Stack {
     // sk will be t_threadid, but for i_user_id it will be t_invited_user_threadid
     // We will have one local secondary index on the date field "actionDate", the value of which will depend on action. For t_threadid pk it will be the date of thread creation, for i_userid that will be the  date of the sent invitation, and for the u_userid
     // the date of getting the shared thread info
-    const threadTable = new dynamodb.Table(this,"ThreadTable",{
-      partitionKey:{
+    const threadTable = new dynamodb.Table(this, "ThreadTable", {
+      partitionKey: {
         name: "pk",
-        type: dynamodb.AttributeType.STRING
+        type: dynamodb.AttributeType.STRING,
       },
       sortKey: {
-        name:"sk",
-        type: dynamodb.AttributeType.STRING
-      }
+        name: "sk",
+        type: dynamodb.AttributeType.STRING,
+      },
     });
     threadTable.addLocalSecondaryIndex({
       indexName: "ThreadSorted",
@@ -122,12 +122,11 @@ export class AppStack extends Stack {
       indexName: "Inviters",
       partitionKey: {
         name: "inviter",
-        type: dynamodb.AttributeType.STRING
+        type: dynamodb.AttributeType.STRING,
       },
       sortKey: { name: "actionDate", type: dynamodb.AttributeType.NUMBER },
       projectionType: dynamodb.ProjectionType.ALL,
     });
-
 
     // pk qnd sk represent both Thread-id and user_id
 
@@ -497,11 +496,11 @@ export class AppStack extends Stack {
 
     const secret = new secretsmanager.Secret(this, "StripeKeys", {
       secretStringValue: new SecretValue(
-          // The actual values entered from the console
+        // The actual values entered from the console
         JSON.stringify({
           Publishable: "placeholder",
           Secret: "placeholder",
-          WebHookSignature: "placeholder"
+          WebHookSignature: "placeholder",
         })
       ),
     });
@@ -544,6 +543,27 @@ export class AppStack extends Stack {
     threadTable.grantReadWriteData(forgetUserSiteF);
     forgetUserSiteF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const startSubscriptionF = new NodejsFunction(this, "ForgetSite", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "startStripeSubscriptionSession",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        STRIPE_SUCCESS_URL: process.env.STRIPE_SUCCESS_URL!,
+        STRIPE_CANCEL_URL: process.env.STRIPE_CANCEL_URL!,
+      },
+    });
+
+    userDataTable.grantReadWriteData(startSubscriptionF);
+    startSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -627,7 +647,15 @@ export class AppStack extends Stack {
       deleteUserThreadF
     );
 
-    const getOneThreadIntegration = new  HttpLambdaIntegration("getOneThreadF",getOneThreadF);
+    const getOneThreadIntegration = new HttpLambdaIntegration(
+      "getOneThreadF",
+      getOneThreadF
+    );
+
+    const startSubscriptionIntegration = new HttpLambdaIntegration(
+      "startSubscription",
+      startSubscriptionF
+    );
 
     const httpApi = new HttpApi(this, "HttpApi");
 
@@ -751,11 +779,19 @@ export class AppStack extends Stack {
     });
 
     httpApi.addRoutes({
-      path:"/get-one-thread",
+      path: "/get-one-thread",
       methods: [HttpMethod.GET],
       integration: getOneThreadIntegration,
       authorizer,
-    })
+    });
+
+    httpApi.addRoutes({
+      path: "/start-subscription",
+      methods: [HttpMethod.POST],
+      integration: startSubscriptionIntegration,
+      authorizer,
+    });
+
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
     //     effect: Effect.ALLOW,

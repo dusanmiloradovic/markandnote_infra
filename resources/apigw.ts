@@ -19,7 +19,8 @@ import {
 } from "./bookmarkData/comments";
 import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
-  deleteThread, forgetSite,
+  deleteThread,
+  forgetSite,
   getListOfThreadsForUser,
   getListOfThreads,
   getPublicThreadAndStartIfNotExists,
@@ -27,7 +28,8 @@ import {
   startPrivateThread,
   startPublicThread,
   ThreadInfo,
-  visitThread, getOneThreadInfo,
+  visitThread,
+  getOneThreadInfo,
 } from "./bookmarkData/comments/threadInfo";
 import {
   acceptOrRejectInvite,
@@ -37,6 +39,7 @@ import {
 } from "./bookmarkData/invite";
 import { checkIfUserInDb, getTier } from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
+import { startSubscription } from "./stripe/createSession";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -105,7 +108,7 @@ export const setCommentsHandler = async (
       body: JSON.stringify({ message: "Successful lambda invocation" }),
       statusCode: 200,
     };
-  } catch (e) {
+  } catch (e: any) {
     return {
       body: e.message,
       statusCode: 500,
@@ -130,7 +133,7 @@ export const getCommentsHandler = async (
     }
     const comments = await getComments(Bucket, threadId, user);
     return { body: JSON.stringify(comments), statusCode: 200 };
-  } catch (e) {
+  } catch (e: any) {
     return { body: e.message ?? e, statusCode: 500 };
   }
 };
@@ -208,7 +211,7 @@ export const startThreadHandler = async (
     try {
       const threadId = await startPublicThread(user, url, pageTitle);
       return { body: JSON.stringify(threadId), statusCode: 200 };
-    } catch (e) {
+    } catch (e: any) {
       return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
     }
   }
@@ -231,7 +234,7 @@ export const startThreadHandler = async (
       threadName,
       threadDescription
     );
-  } catch (e) {
+  } catch (e: any) {
     return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
   }
   return { body: JSON.stringify(threadInfo), statusCode: 200 };
@@ -330,7 +333,7 @@ export const inviteUserToAThread = async (
       statusCode: 200,
       body: JSON.stringify(userId),
     };
-  } catch (e) {
+  } catch (e: any) {
     return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
   }
 };
@@ -376,7 +379,7 @@ export const getInvited = async (
   };
 };
 
-export const getThreadInfo= async (
+export const getThreadInfo = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
@@ -389,7 +392,7 @@ export const getThreadInfo= async (
       body: JSON.stringify({ message: "Invalid threadId" }),
     };
   }
-  const oneThread = await getOneThreadInfo(user,threadId);
+  const oneThread = await getOneThreadInfo(user, threadId);
   return {
     statusCode: 200,
     body: JSON.stringify(oneThread),
@@ -416,7 +419,6 @@ export const uploadBrowserThumbnail = async (
     body: JSON.stringify("OK"),
   };
 };
-
 
 export const getUserTier = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -496,5 +498,31 @@ export const forgetUserSiteHandler = async (
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),
+  };
+};
+
+export const startStripeSubscriptionSession = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+    event.queryStringParameters!;
+  const productId = qryParams["productid"];
+  const rez = await startSubscription(
+    userDetails.userid,
+    userDetails.email,
+    productId!
+  );
+  return {
+    statusCode: 303,// as per the stripe documentation
+    headers: { location: rez.url! },
   };
 };
