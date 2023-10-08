@@ -20,11 +20,6 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import {
-  forgetUserSiteHandler, getThreadInfo,
-  uploadBrowserThumbnail,
-} from "../resources/apigw";
-import { assignTier } from "../resources/bookmarkData/userCheck";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -502,9 +497,11 @@ export class AppStack extends Stack {
 
     const secret = new secretsmanager.Secret(this, "StripeKeys", {
       secretStringValue: new SecretValue(
+          // The actual values entered from the console
         JSON.stringify({
           Publishable: "placeholder",
           Secret: "placeholder",
+          WebHookSignature: "placeholder"
         })
       ),
     });

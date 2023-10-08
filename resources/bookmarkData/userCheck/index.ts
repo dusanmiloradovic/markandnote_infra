@@ -7,12 +7,10 @@ import {
   UpdateCommand,
   UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
-import { getEmailFromUserId, getUserDetailsFromApiEvent } from "../userDetails";
-import { ddbDocClient } from "../utils/dynamodb";
-import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
-
-const USER_POOL_ID = process.env.USER_POOL_ID;
-const USER_POOL_NAME = process.env.USER_POOL_NAME;
+import {getEmailFromUserId, getUserDetailsFromApiEvent} from "../userDetails";
+import {ddbDocClient} from "../utils/dynamodb";
+import {APIGatewayProxyEventV2WithJWTAuthorizer} from "aws-lambda";
+import {DbUser} from "./types";
 
 const TableName = process.env.USER_DATA_TABLE;
 
@@ -38,18 +36,18 @@ export async function checkIfUserInDb(
     console.log(
       `Adding the user ${userDetails.displayname} with ${userDetails.email} to the user table`
     );
+    const Item: DbUser = {
+      user: userDetails.userid,
+      email: userDetails.email,
+      phone: userDetails.phonenumber,
+      displayName: userDetails.displayname,
+      createdOn: new Date().getTime(),
+      lastLoginOn: new Date().getTime(),
+      usertype: "freeTier",
+    }
     const putItemCommand: PutCommandInput = {
       TableName,
-      Item: {
-        user: userDetails.userid,
-        email: userDetails.email,
-        phone: userDetails.phonenumber,
-        displayName: userDetails.displayname,
-        createdOn: new Date().getTime(),
-        lastLoginOn: new Date().getTime(),
-        usertype: "freeTier",
-        tierExpiresOn: null, //when the paid tier expires
-      },
+      Item,
     };
     await ddbDocClient.send(new PutCommand(putItemCommand));
     //TODO here check if the user with the same email was invited, and update the thread access tables
@@ -91,19 +89,24 @@ export async function getEmailFromUserDataTable(userId: string) {
 
 // This function should not be in the API gateway, it should be only  accessible by admins and by the integration with the payment processor
 
-export interface AssignTierEvent{
-  userId:string;
-  tier:string;
-  validUntil:string;
+export interface AssignTierEvent {
+  userId: string;
+  tier: string;
+  validUntil: string;
 }
+
 //This is the temporary event for the testing. Most probably, this will be driven by EventBridge, make sure the event is compatible with the event bridge event
-export async function assignTier({userId,tier, validUntil}:AssignTierEvent){
-    const email = await getEmailFromUserId(userId);
-    const _validUntil=new Date(validUntil)
-    if (!email){
-      console.error(`For the user ${userId} there was no email in Cognito`);
-      return;
-    }
+export async function assignTier({
+  userId,
+  tier,
+  validUntil,
+}: AssignTierEvent) {
+  const email = await getEmailFromUserId(userId);
+  const _validUntil = new Date(validUntil);
+  if (!email) {
+    console.error(`For the user ${userId} there was no email in Cognito`);
+    return;
+  }
   const updateItemCommand: UpdateCommandInput = {
     TableName,
     Key: {
@@ -111,12 +114,15 @@ export async function assignTier({userId,tier, validUntil}:AssignTierEvent){
       email,
     },
     UpdateExpression: "SET tier=:tier, tierExpiresOn = :tierExpiresOn",
-    ExpressionAttributeValues: { ":tierExpiresOn": _validUntil.getTime() ,":tier":tier},
+    ExpressionAttributeValues: {
+      ":tierExpiresOn": _validUntil.getTime(),
+      ":tier": tier,
+    },
   };
   await ddbDocClient.send(new UpdateCommand(updateItemCommand));
 }
 
-export async function getTier(userId:string, email:string){
+async function getDbUser(userId: string, email:string) : Promise<DbUser|undefined>{
   const getCommandInput: GetCommandInput = {
     TableName,
     Key: {
@@ -125,17 +131,55 @@ export async function getTier(userId:string, email:string){
     },
   };
   const getRez = await ddbDocClient.send(new GetCommand(getCommandInput));
-  if (!getRez.Item){
+  if (!getRez.Item) {
     return undefined;
   }
-  const tier:string = getRez.Item.usertype;
-  if (tier === "freeTier"){
+  return getRez.Item as DbUser;
+}
+
+export async function getTier(userId: string, email: string) {
+
+  const dbUser = await getDbUser(userId, email);
+  if (!dbUser){
+    return undefined;
+  }
+  const tier: string = dbUser.usertype;
+  if (tier === "freeTier") {
     return tier;
   }
-  const tierExpiresOn=new Date(getRez.Item.tierExpiresOn);
-  if (tierExpiresOn<new Date()){//Maybe some grace period (one day or something)?
-    await assignTier({userId,tier:"freeTier",validUntil:"2100-01-01"});
+  if (!dbUser.tierExpiresOn){
+    return tier; // this is special case, user granted the access without payment
+  }
+  const tierExpiresOn = new Date(dbUser.tierExpiresOn);
+  if (tierExpiresOn < new Date()) {
+    await assignTier({ userId, tier: "freeTier", validUntil: "2100-01-01" });
     return "freeTier";
   }
   return tier;
+}
+
+export async function assignStripeId(
+  userId: string,
+  email: string,
+  stripeId: string
+) {
+  const updateCommand = new UpdateCommand({
+    TableName,
+    Key: {
+      user: userId,
+      email,
+    },
+    UpdateExpression: "SET #subscriptionInfo.#stripeId = :stripeId",
+    ExpressionAttributeValues: { ":stripeId": stripeId },
+    ExpressionAttributeNames: {
+      "#subscriptionInfo": "subscriptionInfo",
+      "#stripeId": "stripeId",
+    },
+  });
+  await ddbDocClient.send(updateCommand);
+}
+
+export async function getStripeId(userId:string, email:string){
+  const dbUser = await getDbUser(userId, email);
+ return dbUser?.subscriptionInfo?.stripeId;
 }
