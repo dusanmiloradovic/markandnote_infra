@@ -543,7 +543,7 @@ export class AppStack extends Stack {
     threadTable.grantReadWriteData(forgetUserSiteF);
     forgetUserSiteF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
-    const startSubscriptionF = new NodejsFunction(this, "ForgetSite", {
+    const startSubscriptionF = new NodejsFunction(this, "StartSubscription", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
