@@ -562,6 +562,8 @@ export class AppStack extends Stack {
       },
     });
 
+    secret.grantRead(startSubscriptionF);
+
     userDataTable.grantReadWriteData(startSubscriptionF);
     startSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
     // TODO stripe lambda f grant read
