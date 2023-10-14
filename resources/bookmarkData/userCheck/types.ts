@@ -7,7 +7,9 @@ export interface DbUser {
   lastLoginOn: number;
   usertype: "freeTier" | "tier1" | "tier2" | "tier3";
   tierExpiresOn?: number;
-  subscriptionInfo?: {
-    stripeId: string;
-  };
+  stripeId?: string;
+  lastPayedUserStatus?: string;
+  payedUserStatusExpiredOn?: number;
+  lastPayedDate?: number;
+  nextPayedDate?: number;
 }

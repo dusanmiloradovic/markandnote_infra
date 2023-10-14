@@ -559,6 +559,7 @@ export class AppStack extends Stack {
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         STRIPE_SUCCESS_URL: process.env.STRIPE_SUCCESS_URL!,
         STRIPE_CANCEL_URL: process.env.STRIPE_CANCEL_URL!,
+        SECRET_NAME: secret.secretName,
       },
     });
 

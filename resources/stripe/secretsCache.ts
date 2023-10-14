@@ -20,12 +20,13 @@ export async function getSecretValue(
     return secretManagerCache[SecretId];
   }
   const command = new GetSecretValueCommand({
-    SecretId,
+    SecretId: process.env.SECRET_NAME,
   });
   const rez = await client.send(command);
   if (!rez.SecretString) {
     return undefined;
   }
-  secretManagerCache[SecretId] = rez.SecretString;
-  return rez.SecretString;
+  const rezObj = JSON.parse(rez.SecretString);
+  secretManagerCache[SecretId] = rezObj[SecretId];
+  return rezObj[SecretId];
 }

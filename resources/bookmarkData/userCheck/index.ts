@@ -169,10 +169,9 @@ export async function assignStripeId(
       user: userId,
       email,
     },
-    UpdateExpression: "SET #subscriptionInfo.#stripeId = :stripeId",
+    UpdateExpression: "SET #stripeId = :stripeId",
     ExpressionAttributeValues: { ":stripeId": stripeId },
     ExpressionAttributeNames: {
-      "#subscriptionInfo": "subscriptionInfo",
       "#stripeId": "stripeId",
     },
   });
@@ -181,5 +180,5 @@ export async function assignStripeId(
 
 export async function getStripeId(userId:string, email:string){
   const dbUser = await getDbUser(userId, email);
- return dbUser?.subscriptionInfo?.stripeId;
+ return dbUser?.stripeId;
 }
