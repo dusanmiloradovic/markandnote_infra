@@ -522,7 +522,7 @@ export const startStripeSubscriptionSession = async (
     productId!
   );
   return {
-    statusCode: 303,// as per the stripe documentation
-    headers: { location: rez.url! },
+    statusCode: 200,
+    body: JSON.stringify({ location: rez.url! })
   };
 };
