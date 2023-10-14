@@ -20,6 +20,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { stripeWebHookHandler } from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -564,9 +565,28 @@ export class AppStack extends Stack {
     });
 
     secret.grantRead(startSubscriptionF);
-
     userDataTable.grantReadWriteData(startSubscriptionF);
     startSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const stripeWebhookF = new NodejsFunction(this, "StartSubscription", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "stripeWebHookHandler",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        SECRET_NAME: secret.secretName,
+      },
+    });
+
+    secret.grantRead(stripeWebhookF);
+    userDataTable.grantReadWriteData(stripeWebhookF);
+
     // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -658,6 +678,11 @@ export class AppStack extends Stack {
     const startSubscriptionIntegration = new HttpLambdaIntegration(
       "startSubscription",
       startSubscriptionF
+    );
+
+    const stripeWebhookIntegration = new HttpLambdaIntegration(
+      "stripeWebhook",
+      stripeWebhookF
     );
 
     const httpApi = new HttpApi(this, "HttpApi");
@@ -793,6 +818,11 @@ export class AppStack extends Stack {
       methods: [HttpMethod.POST],
       integration: startSubscriptionIntegration,
       authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/stripe-webhook",
+      integration: stripeWebhookIntegration,
     });
 
     // inviteUserF.addToRolePolicy(

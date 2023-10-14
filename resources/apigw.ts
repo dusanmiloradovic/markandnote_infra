@@ -1,4 +1,5 @@
 import {
+  APIGatewayEvent,
   APIGatewayProxyEventQueryStringParameters,
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyResultV2,
@@ -40,6 +41,7 @@ import {
 import { checkIfUserInDb, getTier } from "./bookmarkData/userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
+import {processWebhookEvent} from "./stripe/webhook";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -523,6 +525,23 @@ export const startStripeSubscriptionSession = async (
   );
   return {
     statusCode: 200,
-    body: JSON.stringify({ location: rez.url! })
+    body: JSON.stringify({ location: rez.url! }),
+  };
+};
+
+export const stripeWebHookHandler = async (
+  event: APIGatewayEvent
+): Promise<APIGatewayProxyResultV2> => {
+  const headers = event.headers;
+  const body = event.body;
+  if (!body){
+    return {
+      statusCode: 500,
+      body: JSON.stringify("Stripe didn't send body with webhook")
+    };
+  }
+  await processWebhookEvent(headers, body);
+  return {
+    statusCode: 200,
   };
 };
