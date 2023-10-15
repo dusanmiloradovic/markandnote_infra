@@ -38,7 +38,7 @@ import {
   getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
-import { checkIfUserInDb, getTier } from "./bookmarkData/userCheck";
+import { checkIfUserInDb, getTier } from "./userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
 import {processWebhookEvent} from "./stripe/webhook";

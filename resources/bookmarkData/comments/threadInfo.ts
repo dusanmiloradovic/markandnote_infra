@@ -18,7 +18,7 @@ import {
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import { getTier } from "../userCheck";
+import { getTier } from "../../userCheck";
 import md5 = require("md5");
 
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;

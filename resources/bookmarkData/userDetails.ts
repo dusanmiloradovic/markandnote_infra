@@ -8,7 +8,7 @@ import {
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddbDocClient } from "./utils/dynamodb";
-import {getAttributeFromUserDataTable} from "./userCheck";
+import {getAttributeFromUserDataTable} from "../userCheck";
 
 const USER_POOL_ID = process.env.USER_POOL_ID;
 const USER_POOL_NAME = process.env.USER_POOL_NAME;

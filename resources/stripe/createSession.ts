@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { getSecretValue } from "./secretsCache";
-import {assignStripeId, getStripeId} from "../bookmarkData/userCheck";
+import {assignStripeId, getStripeId} from "../userCheck";
 import {getStripe} from "./stripeInstance";
 
 

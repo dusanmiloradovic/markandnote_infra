@@ -581,6 +581,9 @@ export class AppStack extends Stack {
       environment: {
         USER_DATA_TABLE: userDataTable.tableName,
         SECRET_NAME: secret.secretName,
+        STRIPE_PRODUCT_ID_TIER1: process.env.STRIPE_PRODUCT_ID_TIER1!,
+        STRIPE_PRODUCT_ID_TIER2: process.env.STRIPE_PRODUCT_ID_TIER2!,
+        STRIPE_PRODUCT_ID_TIER3: process.env.STRIPE_PRODUCT_ID_TIER3!
       },
     });
 

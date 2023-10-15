@@ -20,7 +20,7 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 // @ts-ignore
 import { randomUUID } from "crypto";
-import { getEmailFromUserDataTable, getTier } from "../userCheck";
+import { getEmailFromUserDataTable, getTier } from "../../userCheck";
 import md5 = require("md5");
 
 const threadTable = process.env.THREAD_TABLE;
