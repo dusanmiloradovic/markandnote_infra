@@ -20,7 +20,6 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { stripeWebHookHandler } from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -461,7 +460,7 @@ export class AppStack extends Stack {
       handler: "assignTier",
       entry: path.join(
         __dirname,
-        `/../resources/bookmarkData/userCheck/index.ts`
+        `/../resources/userCheck/index.ts`
       ),
       bundling: {
         minify: true,

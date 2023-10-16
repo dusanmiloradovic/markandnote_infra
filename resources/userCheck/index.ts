@@ -110,7 +110,7 @@ export async function assignTier({
       email,
     },
     UpdateExpression:
-      "SET tier=:tier, tierExpiresOn = :tierExpiresOn, lastPayedUserStatus = :lastPayedUserStatus, nextPayDate = :nextPayDate, lastPayDate = :lastPayDate",
+      "SET tier=:tier, tierExpiresOn = :tierExpiresOn, lastPayedUserStatus = :lastPayedUserStatus, nextPayDate = :nextPayDate, lastPayDate = :lastPayDate, usertype=:tier",
     ExpressionAttributeValues: {
       ":tierExpiresOn": validUntil,
       ":tier": tier,
