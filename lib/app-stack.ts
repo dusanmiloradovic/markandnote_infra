@@ -20,6 +20,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import {updateStripeSubscription} from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -589,6 +590,26 @@ export class AppStack extends Stack {
     secret.grantRead(stripeWebhookF);
     userDataTable.grantReadWriteData(stripeWebhookF);
 
+    const updateSubscriptionF = new NodejsFunction(this, "UpdateSubscription", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_16_X,
+      handler: "updateStripeSubscription",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        STRIPE_RETURN_URL: process.env.STRIPE_RETURN_URL!,
+        SECRET_NAME: secret.secretName,
+      },
+    });
+
+
     // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -685,6 +706,11 @@ export class AppStack extends Stack {
     const stripeWebhookIntegration = new HttpLambdaIntegration(
       "stripeWebhook",
       stripeWebhookF
+    );
+
+    const updateSubscriptionIntegration = new HttpLambdaIntegration(
+        "updateSubscription",
+        updateSubscriptionF
     );
 
     const httpApi = new HttpApi(this, "HttpApi");
@@ -825,6 +851,13 @@ export class AppStack extends Stack {
     httpApi.addRoutes({
       path: "/stripe-webhook",
       integration: stripeWebhookIntegration,
+    });
+
+    httpApi.addRoutes({
+      path: "/update-subscription",
+      methods: [HttpMethod.POST],
+      integration: updateSubscriptionIntegration,
+      authorizer,
     });
 
     // inviteUserF.addToRolePolicy(

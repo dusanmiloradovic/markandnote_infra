@@ -42,6 +42,7 @@ import { checkIfUserInDb, getTier } from "./userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
 import {processWebhookEvent} from "./stripe/webhook";
+import {changeSubscription} from "./stripe/changeSubscription";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -543,5 +544,24 @@ export const stripeWebHookHandler = async (
   await processWebhookEvent(headers, body);
   return {
     statusCode: 200,
+  };
+};
+
+export const updateStripeSubscription =  async (
+    event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const stripeUrl  = await changeSubscription(userDetails.userid, userDetails.email);
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ location: stripeUrl }),
   };
 };
