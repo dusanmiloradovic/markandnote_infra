@@ -13,23 +13,14 @@ import {
   ignoreUser,
 } from "../ignore";
 import { AWSJsonResponse } from "../types";
-import {hasAccessToThread} from "./threadInfo";
+import { hasAccessToThread } from "./threadInfo";
 
 const s3 = new S3Client({ region: "us-east-1" });
 
-function getStringFromResponse(
+async function getStringFromResponse(
   response: GetObjectCommandOutput
-): Promise<string> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      let responseDataChunks: any[] = [];
-      response.Body.once("error", (err: any): void => reject(err));
-      response.Body.on("data", (chunk: any) => responseDataChunks.push(chunk));
-      response.Body.once("end", () => resolve(responseDataChunks.join("")));
-    } catch (err) {
-      return reject(err);
-    }
-  });
+): Promise<string | undefined> {
+  return response.Body?.transformToString();
 }
 
 async function getRelevantCommments(
@@ -37,7 +28,6 @@ async function getRelevantCommments(
   threadId: string,
   comments: Comment[]
 ): Promise<Comment[]> {
-
   let ret: Comment[] = [];
 
   const ignoredUsers = await getIgnoredUsers(user);
@@ -59,7 +49,7 @@ export const getComments = async (
   threadId: string,
   user: string
 ): Promise<Comment[]> => {
-  if (! await hasAccessToThread(user,threadId)){
+  if (!(await hasAccessToThread(user, threadId))) {
     throw new Error("Access denied");
   }
   let ret: Comment[] = [];
@@ -86,7 +76,7 @@ export const getComments = async (
     });
     const s3Object: GetObjectCommandOutput = await s3.send(getObjectCommand);
     let commentString = await getStringFromResponse(s3Object);
-    let comment: Comment = JSON.parse(commentString);
+    let comment: Comment = commentString ? JSON.parse(commentString) : "";
     ret = [...ret, comment];
   }
 
@@ -129,4 +119,3 @@ export async function setPendingComment(
   c.status = "posted";
   return await updateComment(c, Bucket, Key);
 }
-
