@@ -160,17 +160,17 @@ export async function getDbUserFromEmail(
   return queryRez.Items[0] as DbUser;
 }
 
-export async function getTier(userId: string, email: string) {
+export async function getUserData(userId: string, email: string) {
   const dbUser = await getDbUser(userId, email);
   if (!dbUser) {
     return undefined;
   }
   const tier: string = dbUser.usertype;
   if (tier === "freeTier") {
-    return tier;
+    return dbUser;
   }
   if (!dbUser.tierExpiresOn) {
-    return tier; // this is special case, user granted the access without payment
+    return dbUser; // this is special case, user granted the access without payment(friends and family)
   }
   const tierExpiresOn = new Date(dbUser.tierExpiresOn);
   if (tierExpiresOn < new Date()) {
@@ -180,9 +180,10 @@ export async function getTier(userId: string, email: string) {
       tier: "freeTier",
       validUntil: new Date("2100-01-01").getTime(),
     });
-    return "freeTier";
+    dbUser.usertype = "freeTier";
+    return dbUser;
   }
-  return tier;
+  return dbUser;
 }
 
 export async function assignStripeId(

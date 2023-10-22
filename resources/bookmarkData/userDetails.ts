@@ -1,7 +1,7 @@
 import {
   AttributeType,
   CognitoIdentityProviderClient,
-  GetUserCommand,
+  GetUserCommand, GetUserCommandOutput,
   ListUsersCommand,
   ListUsersRequest,
 } from "@aws-sdk/client-cognito-identity-provider";
@@ -32,7 +32,7 @@ export async function getUserDetailsFromCognito(
   accessToken: string
 ): Promise<UserDetails> {
   const getUserCommand = new GetUserCommand({ AccessToken: accessToken });
-  const userOutput = await cognito.send(getUserCommand);
+  const userOutput: GetUserCommandOutput = await cognito.send(getUserCommand);
   const userAttributes: AttributeType[] = userOutput.UserAttributes!;
 
   let userid = userOutput.Username ?? "",

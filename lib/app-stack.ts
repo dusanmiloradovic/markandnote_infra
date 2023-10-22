@@ -476,11 +476,11 @@ export class AppStack extends Stack {
     userDataTable.grantReadWriteData(assignTierFunctionF);
     assignTierFunctionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
-    const getTierF = new NodejsFunction(this, "getUserTier", {
+    const getUserDataF = new NodejsFunction(this, "getUserTier", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
-      handler: "getUserTier",
+      handler: "getUserData",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
         minify: true,
@@ -492,8 +492,8 @@ export class AppStack extends Stack {
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    userDataTable.grantReadWriteData(getTierF);
-    getTierF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    userDataTable.grantReadWriteData(getUserDataF);
+    getUserDataF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     const secret = new secretsmanager.Secret(this, "StripeKeys", {
       secretStringValue: new SecretValue(
@@ -681,7 +681,7 @@ export class AppStack extends Stack {
       uploadBrowserThumbnailF
     );
 
-    const getTierIntegration = new HttpLambdaIntegration("getTierF", getTierF);
+    const getUserDataIntegration = new HttpLambdaIntegration("getUserDataF", getUserDataF);
 
     const forgetSiteIntegration = new HttpLambdaIntegration(
       "forgetUserSiteF",
@@ -814,9 +814,9 @@ export class AppStack extends Stack {
     });
 
     httpApi.addRoutes({
-      path: "/get-tier",
+      path: "/get-user-data",
       methods: [HttpMethod.GET],
-      integration: getTierIntegration,
+      integration: getUserDataIntegration,
       authorizer,
     });
 

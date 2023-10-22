@@ -38,7 +38,7 @@ import {
   getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
-import { checkIfUserInDb, getTier } from "./userCheck";
+import { checkIfUserInDb, getUserData } from "./userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
 import {processWebhookEvent} from "./stripe/webhook";
@@ -423,7 +423,7 @@ export const uploadBrowserThumbnail = async (
   };
 };
 
-export const getUserTier = async (
+export const getUserData = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
@@ -435,7 +435,7 @@ export const getUserTier = async (
   }
   const userId = userDetails.userid;
   const email = userDetails.email;
-  const tier = await getTier(userId, email);
+  const tier = await getUserData(userId, email);
   return {
     statusCode: 200,
     body: JSON.stringify(tier),
