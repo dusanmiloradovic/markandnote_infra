@@ -38,7 +38,7 @@ import {
   getInvitedUsers,
   inviteToAThread,
 } from "./bookmarkData/invite";
-import { checkIfUserInDb, getUserData } from "./userCheck";
+import { checkIfUserInDb, getUserDbData } from "./userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
 import {processWebhookEvent} from "./stripe/webhook";
@@ -435,7 +435,7 @@ export const getUserData = async (
   }
   const userId = userDetails.userid;
   const email = userDetails.email;
-  const tier = await getUserData(userId, email);
+  const tier = await getUserDbData(userId, email);
   return {
     statusCode: 200,
     body: JSON.stringify(tier),

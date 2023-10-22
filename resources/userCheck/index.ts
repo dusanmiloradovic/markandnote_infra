@@ -160,7 +160,7 @@ export async function getDbUserFromEmail(
   return queryRez.Items[0] as DbUser;
 }
 
-export async function getUserData(userId: string, email: string) {
+export async function getUserDbData(userId: string, email: string) {
   const dbUser = await getDbUser(userId, email);
   if (!dbUser) {
     return undefined;

@@ -18,7 +18,7 @@ import {
   SendMessageCommandInput,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import { getUserData } from "../../userCheck";
+import { getUserDbData } from "../../userCheck";
 import md5 = require("md5");
 
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
@@ -134,7 +134,7 @@ export async function startPrivateThread(
   threadName: string,
   threadDescription?: string
 ): Promise<ThreadInfo> {
-  const dbUser = await getUserData(user, email);
+  const dbUser = await getUserDbData(user, email);
   const tier = dbUser?.usertype;
   if (!tier || tier === "freeTier") {
     throw new Error("Free tier user can't start the private thread");

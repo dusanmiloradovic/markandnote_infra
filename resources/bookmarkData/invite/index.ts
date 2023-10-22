@@ -20,7 +20,7 @@ import {
 import { ddbDocClient } from "../utils/dynamodb";
 // @ts-ignore
 import { randomUUID } from "crypto";
-import { getEmailFromUserDataTable, getUserData } from "../../userCheck";
+import { getEmailFromUserDataTable, getUserDbData } from "../../userCheck";
 import md5 = require("md5");
 
 const threadTable = process.env.THREAD_TABLE;
@@ -35,7 +35,7 @@ export async function inviteToAThread(
   invitedUser?: string //It neither email nor invitedUser is sent we don't send the email, just create the link
 ) {
   if (!threadId.endsWith("_public")) {
-    const dbUser = await getUserData(user, userEmail);
+    const dbUser = await getUserDbData(user, userEmail);
     const tier = dbUser?.usertype;
     if (tier === "freeTier" || tier === "tier1") {
       //Tier1 - has the private threads only for himself
