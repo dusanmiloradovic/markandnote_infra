@@ -43,6 +43,7 @@ import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedTh
 import { startSubscription } from "./stripe/createSession";
 import {processWebhookEvent} from "./stripe/webhook";
 import {changeSubscription} from "./stripe/changeSubscription";
+import {upgradeStripeSubscription} from "./stripe/upgradeSubscription";
 
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -563,5 +564,31 @@ export const updateStripeSubscription =  async (
   return {
     statusCode: 200,
     body: JSON.stringify({ location: stripeUrl }),
+  };
+};
+
+export const upgradeSubscription = async (
+    event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  const qryParams: APIGatewayProxyEventQueryStringParameters =
+      event.queryStringParameters!;
+  const priceId = qryParams["priceId"];
+  const rez = await upgradeStripeSubscription(
+      userDetails.userid,
+      userDetails.email,
+      priceId!
+  );
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
   };
 };

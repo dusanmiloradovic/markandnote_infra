@@ -20,7 +20,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import {updateStripeSubscription} from "../resources/apigw";
+import { updateStripeSubscription } from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -459,10 +459,7 @@ export class AppStack extends Stack {
       timeout: Duration.seconds(5),
       runtime: lambda.Runtime.NODEJS_16_X,
       handler: "assignTier",
-      entry: path.join(
-        __dirname,
-        `/../resources/userCheck/index.ts`
-      ),
+      entry: path.join(__dirname, `/../resources/userCheck/index.ts`),
       bundling: {
         minify: true,
         externalModules: ["aws-sdk"],
@@ -583,7 +580,7 @@ export class AppStack extends Stack {
         SECRET_NAME: secret.secretName,
         STRIPE_PRODUCT_ID_TIER1: process.env.STRIPE_PRODUCT_ID_TIER1!,
         STRIPE_PRODUCT_ID_TIER2: process.env.STRIPE_PRODUCT_ID_TIER2!,
-        STRIPE_PRODUCT_ID_TIER3: process.env.STRIPE_PRODUCT_ID_TIER3!
+        STRIPE_PRODUCT_ID_TIER3: process.env.STRIPE_PRODUCT_ID_TIER3!,
       },
     });
 
@@ -612,6 +609,33 @@ export class AppStack extends Stack {
     secret.grantRead(updateSubscriptionF);
     userDataTable.grantReadWriteData(updateSubscriptionF);
     updateSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const upgradeSubscriptionF = new NodejsFunction(
+      this,
+      "UpgradeSubscription",
+      {
+        memorySize: 1024,
+        timeout: Duration.seconds(5),
+        runtime: lambda.Runtime.NODEJS_16_X,
+        handler: "upgradeSubscription",
+        entry: path.join(__dirname, `/../resources/apigw.ts`),
+        bundling: {
+          minify: true,
+          externalModules: ["aws-sdk"],
+        },
+        environment: {
+          USER_DATA_TABLE: userDataTable.tableName,
+          USER_POOL_ID: process.env.USER_POOL_ID!,
+          USER_POOL_NAME: process.env.USER_POOL_NAME!,
+          STRIPE_RETURN_URL: process.env.STRIPE_RETURN_URL!,
+          SECRET_NAME: secret.secretName,
+        },
+      }
+    );
+
+    secret.grantRead(upgradeSubscriptionF);
+    userDataTable.grantReadWriteData(upgradeSubscriptionF);
+    upgradeSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     // TODO stripe lambda f grant read
 
@@ -684,7 +708,10 @@ export class AppStack extends Stack {
       uploadBrowserThumbnailF
     );
 
-    const getUserDataIntegration = new HttpLambdaIntegration("getUserDataF", getUserDataF);
+    const getUserDataIntegration = new HttpLambdaIntegration(
+      "getUserDataF",
+      getUserDataF
+    );
 
     const forgetSiteIntegration = new HttpLambdaIntegration(
       "forgetUserSiteF",
@@ -712,8 +739,13 @@ export class AppStack extends Stack {
     );
 
     const updateSubscriptionIntegration = new HttpLambdaIntegration(
-        "updateSubscription",
-        updateSubscriptionF
+      "updateSubscription",
+      updateSubscriptionF
+    );
+
+    const upgradeSubscriptionIntegration = new HttpLambdaIntegration(
+      "upgradeSubscription",
+      upgradeSubscriptionF
     );
 
     const httpApi = new HttpApi(this, "HttpApi");
@@ -860,6 +892,13 @@ export class AppStack extends Stack {
       path: "/update-subscription",
       methods: [HttpMethod.POST],
       integration: updateSubscriptionIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/upgrade-subscription",
+      methods: [HttpMethod.POST],
+      integration: upgradeSubscriptionIntegration,
       authorizer,
     });
 
