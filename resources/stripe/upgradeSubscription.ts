@@ -32,5 +32,9 @@ export async function upgradeStripeSubscription(
   const subscriptionItem = await stripe.subscriptionItems.update(itemId, {
     price: priceId,
   });
+  const subscriptionId = subscriptionItem.subscription;
+  await stripe.subscriptions.update(subscriptionId, {
+    billing_cycle_anchor: "now",
+  });
   // webhook should update the subscription when the invoice is created
 }
