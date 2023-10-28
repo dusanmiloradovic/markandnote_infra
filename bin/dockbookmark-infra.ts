@@ -6,5 +6,8 @@ import {BackgroundProcessingStack} from "../lib/background-processing-stack";
 require("dotenv").config();
 
 const app = new cdk.App();
-new AppStack(app, 'DockbookmarkInfraStack');
-new BackgroundProcessingStack(app, "BackgroundProcessingStack");
+
+const appStack = new AppStack(app, 'DockbookmarkInfraStack');
+const backgroundStack  = new BackgroundProcessingStack(app, "BackgroundProcessingStack");
+backgroundStack.addDependency(appStack);
+
