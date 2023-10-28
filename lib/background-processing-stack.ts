@@ -6,7 +6,7 @@ import {
   aws_logs as logs,
   aws_s3 as s3,
   aws_s3_deployment as s3Deploy,
-  aws_sqs as sqs,
+  aws_sqs as sqs, Duration,
   Fn,
   RemovalPolicy,
   Stack,
@@ -234,6 +234,19 @@ export class BackgroundProcessingStack extends Stack {
       destinationBucket: webSiteBucket,
     });
 
+    const apiCachePolicy = new cloudfront.CachePolicy(this, 'ApiCachePolicy', {
+      headerBehavior: cloudfront.CacheHeaderBehavior.allowList(
+          'Authorization',
+      ),
+      cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+      queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
+      enableAcceptEncodingBrotli: true,
+      enableAcceptEncodingGzip: true,
+      minTtl: Duration.seconds(0),
+      maxTtl: Duration.seconds(1),
+      defaultTtl: Duration.seconds(0),
+    });
+
     const fullCloudFrontDistribution = new cloudfront.Distribution(
       this,
       "MarkAndNoteDistribution",
@@ -259,11 +272,12 @@ export class BackgroundProcessingStack extends Stack {
             allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS, // needed for cors
             cachedMethods: CachedMethods.CACHE_GET_HEAD_OPTIONS, // needed for cors
           },
-          "/api": {
+          "api/*": {
             origin: new origins.HttpOrigin(
               `${httpApiId}.execute-api.${Stack.of(this).region}.amazonaws.com`
             ),
-            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+            allowedMethods: AllowedMethods.ALLOW_ALL,
+            cachePolicy: apiCachePolicy,
           },
         },
       }

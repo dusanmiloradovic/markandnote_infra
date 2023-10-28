@@ -751,152 +751,152 @@ export class AppStack extends Stack {
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
-      path: "/set-bookmark-data",
+      path: "/api/set-bookmark-data",
       methods: [HttpMethod.POST],
       integration: setBookmarkDataIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-bookmark-data",
+      path: "/api/get-bookmark-data",
       methods: [HttpMethod.GET],
       integration: getBookmarkDataIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/is-website-ignored",
+      path: "/api/is-website-ignored",
       methods: [HttpMethod.GET],
       integration: isWebsiteIgnoredIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/ignore-website",
+      path: "/api/ignore-website",
       methods: [HttpMethod.POST],
       integration: ignoreWebsiteIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/start-thread",
+      path: "/api/start-thread",
       methods: [HttpMethod.POST],
       integration: startThreadIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-threads",
+      path: "/api/get-threads",
       methods: [HttpMethod.GET],
       integration: getThreadsIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-public-thread-and-start-if-not-exists",
+      path: "/api/get-public-thread-and-start-if-not-exists",
       methods: [HttpMethod.GET],
       integration: getPublicThreadAndStartIfNotExistsIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/invite-user",
+      path: "/api/invite-user",
       methods: [HttpMethod.POST],
       integration: inviteUserIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/accept-or-reject-thread-invitation",
+      path: "/api/accept-or-reject-thread-invitation",
       methods: [HttpMethod.POST],
       integration: acceptOrRejectThreadInvitationIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-invites",
+      path: "/api/get-invites",
       methods: [HttpMethod.GET],
       integration: getThreadInvitesIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-invited",
+      path: "/api/get-invited",
       methods: [HttpMethod.GET],
       integration: getInvitedIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/visit-thread",
+      path: "/api/visit-thread",
       methods: [HttpMethod.POST],
       integration: visitThreadIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/verify-user",
+      path: "/api/verify-user",
       methods: [HttpMethod.POST],
       integration: verifyUserIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/upload-browser-thumbnail",
+      path: "/api/upload-browser-thumbnail",
       methods: [HttpMethod.POST],
       integration: uploadBrowserThumbnailIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-user-data",
+      path: "/api/get-user-data",
       methods: [HttpMethod.GET],
       integration: getUserDataIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/forget-site",
+      path: "/api/forget-site",
       methods: [HttpMethod.POST],
       integration: forgetSiteIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/delete-thread",
+      path: "/api/delete-thread",
       methods: [HttpMethod.POST],
       integration: deleteThreadIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/get-one-thread",
+      path: "/api/get-one-thread",
       methods: [HttpMethod.GET],
       integration: getOneThreadIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/start-subscription",
+      path: "/api/start-subscription",
       methods: [HttpMethod.POST],
       integration: startSubscriptionIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/stripe-webhook",
+      path: "/api/stripe-webhook",
       integration: stripeWebhookIntegration,
     });
 
     httpApi.addRoutes({
-      path: "/update-subscription",
+      path: "/api/update-subscription",
       methods: [HttpMethod.POST],
       integration: updateSubscriptionIntegration,
       authorizer,
     });
 
     httpApi.addRoutes({
-      path: "/upgrade-subscription",
+      path: "/api/upgrade-subscription",
       methods: [HttpMethod.POST],
       integration: upgradeSubscriptionIntegration,
       authorizer,
