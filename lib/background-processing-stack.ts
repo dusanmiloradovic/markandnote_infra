@@ -5,9 +5,8 @@ import {
   aws_iam as iam,
   aws_logs as logs,
   aws_s3 as s3,
-  aws_sqs as sqs,
   aws_s3_deployment as s3Deploy,
-  Duration,
+  aws_sqs as sqs,
   Fn,
   RemovalPolicy,
   Stack,
@@ -246,6 +245,11 @@ export class BackgroundProcessingStack extends Stack {
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         },
         additionalBehaviors: {
+          "*.html": {
+            origin: new origins.S3Origin(webSiteBucket),
+            viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          },
           "/thumbnails": {
             origin: new origins.S3Origin(bucket),
             cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
