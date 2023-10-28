@@ -6,7 +6,8 @@ import {
   aws_logs as logs,
   aws_s3 as s3,
   aws_s3_deployment as s3Deploy,
-  aws_sqs as sqs, Duration,
+  aws_sqs as sqs,
+  Duration,
   Fn,
   RemovalPolicy,
   Stack,
@@ -234,10 +235,8 @@ export class BackgroundProcessingStack extends Stack {
       destinationBucket: webSiteBucket,
     });
 
-    const apiCachePolicy = new cloudfront.CachePolicy(this, 'ApiCachePolicy', {
-      headerBehavior: cloudfront.CacheHeaderBehavior.allowList(
-          'Authorization',
-      ),
+    const apiCachePolicy = new cloudfront.CachePolicy(this, "ApiCachePolicy", {
+      headerBehavior: cloudfront.CacheHeaderBehavior.allowList("Authorization"),
       cookieBehavior: cloudfront.CacheCookieBehavior.none(),
       queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
       enableAcceptEncodingBrotli: true,
@@ -263,8 +262,10 @@ export class BackgroundProcessingStack extends Stack {
             viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
             cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           },
-          "/thumbnails": {
-            origin: new origins.S3Origin(bucket),
+          "thumbnails/*": {
+            origin: new origins.S3Origin(bucket, {
+              originAccessIdentity: cloudfrontOAI,
+            }),
             cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
             originRequestPolicy: OriginRequestPolicy.CORS_S3_ORIGIN,
             responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
