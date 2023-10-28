@@ -48,6 +48,7 @@ export class BackgroundProcessingStack extends Stack {
 
         const thumbnailQueueArn = Fn.importValue("thumbnailQueueArn");
         const pageArchivalQueueArn = Fn.importValue("pageArchivalQueueArn");
+        const httpApiId = Fn.importValue("httpApiId");
         const thumbnailQueue = sqs.Queue.fromQueueArn(
             this,
             "ThumbnailQueue",
@@ -76,42 +77,42 @@ export class BackgroundProcessingStack extends Stack {
             })
         );
 
-        const responseHeaderPolicyOld = new cloudfront.ResponseHeadersPolicy(
-            this,
-            "SecurityHeadersResponseHeaderPolicy",
-            {
-                comment: "Security headers response header policy",
-                securityHeadersBehavior: {
-                    contentSecurityPolicy: {
-                        override: true,
-                        contentSecurityPolicy: "default-src 'self'",
-                    },
-                    strictTransportSecurity: {
-                        override: true,
-                        accessControlMaxAge: Duration.days(2 * 365),
-                        includeSubdomains: true,
-                        preload: true,
-                    },
-                    contentTypeOptions: {
-                        override: true,
-                    },
-                    referrerPolicy: {
-                        override: true,
-                        referrerPolicy:
-                        cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-                    },
-                    xssProtection: {
-                        override: true,
-                        protection: true,
-                        modeBlock: true,
-                    },
-                    // frameOptions: {
-                    //   override: true,
-                    //   frameOption: cloudfront.HeadersFrameOption.DENY
-                    // } // think more, maybe frame from the site itself
-                },
-            }
-        );
+        // const responseHeaderPolicyOld = new cloudfront.ResponseHeadersPolicy(
+        //     this,
+        //     "SecurityHeadersResponseHeaderPolicy",
+        //     {
+        //         comment: "Security headers response header policy",
+        //         securityHeadersBehavior: {
+        //             contentSecurityPolicy: {
+        //                 override: true,
+        //                 contentSecurityPolicy: "default-src 'self'",
+        //             },
+        //             strictTransportSecurity: {
+        //                 override: true,
+        //                 accessControlMaxAge: Duration.days(2 * 365),
+        //                 includeSubdomains: true,
+        //                 preload: true,
+        //             },
+        //             contentTypeOptions: {
+        //                 override: true,
+        //             },
+        //             referrerPolicy: {
+        //                 override: true,
+        //                 referrerPolicy:
+        //                 cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+        //             },
+        //             xssProtection: {
+        //                 override: true,
+        //                 protection: true,
+        //                 modeBlock: true,
+        //             },
+        //             // frameOptions: {
+        //             //   override: true,
+        //             //   frameOption: cloudfront.HeadersFrameOption.DENY
+        //             // } // think more, maybe frame from the site itself
+        //         },
+        //     }
+        // );
 
         const cloudfrontDistribution = new cloudfront.Distribution(
             this,
@@ -195,9 +196,7 @@ export class BackgroundProcessingStack extends Stack {
                     ec2.InstanceSize.MICRO
                 ), //TODO change this in settings
                 role: backgroundProcessRole,
-                machineImage: ec2.MachineImage.latestAmazonLinux({
-                    generation: ec2.AmazonLinuxGeneration.AMAZON_LINUX_2,
-                }),
+                machineImage: ec2.MachineImage.latestAmazonLinux2(),
                 keyName: "background-processing",
                 userDataCausesReplacement: true,
             }
@@ -235,5 +234,35 @@ export class BackgroundProcessingStack extends Stack {
             sources: [s3Deploy.Source.asset(process.env.WEBSITE_LOCAL_FILES!)],
             destinationBucket: webSiteBucket
         });
+
+        const fullCloudFrontDistribution = new cloudfront.Distribution(
+            this,
+            "MarkAndNoteDistribution",
+            {
+                defaultRootObject: "index.html",
+                defaultBehavior: {
+                    origin: new origins.S3Origin(webSiteBucket),
+                    cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                    viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                },
+                additionalBehaviors: {
+                    "/thumbnails": {
+                        origin: new origins.S3Origin(bucket),
+                        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                        originRequestPolicy: OriginRequestPolicy.CORS_S3_ORIGIN,
+                        responseHeadersPolicy: ResponseHeadersPolicy.CORS_ALLOW_ALL_ORIGINS,
+                        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                        allowedMethods: AllowedMethods.ALLOW_GET_HEAD_OPTIONS, // needed for cors
+                        cachedMethods: CachedMethods.CACHE_GET_HEAD_OPTIONS, // needed for cors
+                    },
+                    "/api":{
+                        origin: new origins.HttpOrigin(`${httpApiId}.execute-api.${Stack.of(this).region}.amazonaws.com`),
+                        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+                    }
+                }
+
+            }
+        )
+
     }
 }

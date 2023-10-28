@@ -945,5 +945,11 @@ export class AppStack extends Stack {
       description: "Arn of the SQS used to archive web pages into S3",
       exportName: "pageArchivalQueueArn",
     });
+
+    new CfnOutput(this,"httpApiId",{
+      value: httpApi.apiId,
+      description: "HTTPApi apiId",
+      exportName: "httpApiId"
+    })
   }
 }
