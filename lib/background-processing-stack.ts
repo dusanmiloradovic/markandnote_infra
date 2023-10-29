@@ -7,6 +7,8 @@ import {
   aws_s3 as s3,
   aws_s3_deployment as s3Deploy,
   aws_sqs as sqs,
+  aws_route53 as route53,
+  aws_certificatemanager as acm,
   Duration,
   Fn,
   RemovalPolicy,
@@ -283,5 +285,14 @@ export class BackgroundProcessingStack extends Stack {
         },
       }
     );
+
+    const myHostedZone = new route53.HostedZone(this, "HostedZone", {
+      zoneName: process.env.DOMAIN_NAME!,
+    });
+    new acm.Certificate(this, "Certificate", {
+      domainName: process.env.DOMAIN_NAME!,
+      certificateName: "Mark and note", // Optionally provide an certificate name
+      validation: acm.CertificateValidation.fromDns(myHostedZone),
+    });
   }
 }

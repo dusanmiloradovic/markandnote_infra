@@ -206,8 +206,10 @@ export const startThreadHandler = async (
   console.log("The query params for startThreadHandler");
   console.log(qryParams);
   const privateThread = qryParams["private"];
-  const threadName = qryParams["threadName"];
-  const threadDescription = qryParams["threadDescription"];
+  let threadName = qryParams["threadName"];
+  let threadDescription = qryParams["threadDescription"];
+  threadName = threadName?.trim(); // looks like cloudfront might pass some extra space here
+  threadDescription =threadDescription?.trim();
   if (!privateThread || privateThread === "false") {
     console.log(
       `Starting the public thread with the user ${user} and url ${url}`

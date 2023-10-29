@@ -201,6 +201,7 @@ export async function hasAccessToThread(
   user: string,
   threadId: string
 ): Promise<boolean> {
+  console.log(`Checking on ${threadTable} does "${user}" has access to thread "${threadId}"`);
   const getCommandInput: GetCommandInput = {
     TableName: threadTable,
     Key: {
@@ -214,6 +215,7 @@ export async function hasAccessToThread(
   if (output && output.Item) {
     return true;
   }
+  console.log(output);
   console.log(`User ${user} doesn't have access to thread ${threadId}`);
   return false;
 }
