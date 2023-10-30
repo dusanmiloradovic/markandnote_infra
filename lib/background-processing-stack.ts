@@ -254,7 +254,7 @@ export class BackgroundProcessingStack extends Stack {
       "MarkAndNoteDistribution",
       {
         defaultRootObject: "index.html",
-        domainNames: [process.env.DOMAIN_NAMES!],
+        domainNames: [process.env.DOMAIN_NAME!],
         defaultBehavior: {
           origin: new origins.S3Origin(webSiteBucket),
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
@@ -288,16 +288,20 @@ export class BackgroundProcessingStack extends Stack {
       }
     );
 
-    const hostedZone = route53.HostedZone.fromHostedZoneId(
+    const hostedZone = route53.HostedZone.fromHostedZoneAttributes(
       this,
       "existingHostedZone",
-      process.env.HOSTED_ZONE_ID!
+      {
+        hostedZoneId: process.env.HOSTED_ZONE_ID!,
+        zoneName: process.env.DOMAIN_NAME!,
+      }
     );
 
-    const aliasRecord = new route53.ARecord(this, 'CFAliasRecord', {
-      target: route53.RecordTarget.fromAlias(new CloudFrontTarget(fullCloudFrontDistribution)),
-      zone: hostedZone,
-      recordName: 'SiteAliasRecord',
+    const aliasRecord = new route53.ARecord(this, "CFAliasRecord", {
+      target: route53.RecordTarget.fromAlias(
+        new CloudFrontTarget(fullCloudFrontDistribution)
+      ),
+      zone: hostedZone
     });
     // const myHostedZone = new route53.HostedZone(this, "HostedZone", {
     //   zoneName: process.env.DOMAIN_NAME!,
