@@ -249,12 +249,15 @@ export class BackgroundProcessingStack extends Stack {
       defaultTtl: Duration.seconds(0),
     });
 
+    const webSiteCertificate = acm.Certificate.fromCertificateArn(this,"Certificate",process.env.CERTIFICATE_ARN!);
+
     const fullCloudFrontDistribution = new cloudfront.Distribution(
       this,
       "MarkAndNoteDistribution",
       {
         defaultRootObject: "index.html",
         domainNames: [process.env.DOMAIN_NAME!],
+        certificate: webSiteCertificate,
         defaultBehavior: {
           origin: new origins.S3Origin(webSiteBucket),
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
