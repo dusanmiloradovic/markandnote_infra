@@ -13,12 +13,12 @@ echo "Setting up NodeJS Environment"
 curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.34.0/install.sh | bash
 . ~/.bashrc
 # Install nvm
-nvm install 16
-nvm use 16
+nvm install 18
+nvm use 18
 echo node -v
 #gitlab pat glpat-***REMOVED***
 cd ~
-echo "why" > qw132.txt
+echo "why" > qw1323.txt
 git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/docbookmark-infra/lib/cloudwatch-agent-config.json
 cd docbookmark-infra/backgroundProcessing
