@@ -154,24 +154,6 @@ export class BackgroundProcessingStack extends Stack {
       }
     );
 
-    const backgroundProcessingEc2Instance = new ec2.Instance(
-      this,
-      "background-processing-ec2-instance",
-      {
-        instanceName: `new-instance-${new Date().getMilliseconds()}`,
-        vpc,
-        securityGroup: backgroundProcessSG,
-        instanceType: ec2.InstanceType.of(
-          ec2.InstanceClass.T2,
-          ec2.InstanceSize.MICRO
-        ), //TODO change this in settings
-        role: backgroundProcessRole,
-        machineImage: ec2.MachineImage.latestAmazonLinux2023(),
-        keyName: "background-processing",
-        userDataCausesReplacement: true,
-      }
-    );
-
     const autoscalingGroup = new autoscaling.AutoScalingGroup(
         this,
         "autoscalinggroup",
@@ -221,8 +203,6 @@ export class BackgroundProcessingStack extends Stack {
     userDataScript = userDataScript.replace("${gitlabIdRsa}", process.env.GITLAB_ID_RSA!);
     userDataScript = userDataScript.replace("${gitlabIdRsaPub}", process.env.GITLAB_ID_RSA_PUB!);
 
-    // console.log(userDataScript);
-    backgroundProcessingEc2Instance.addUserData(userDataScript);
     autoscalingGroup.addUserData(userDataScript);
     const webSiteBucket = new s3.Bucket(this, "Website", {
       publicReadAccess: false,
