@@ -29,7 +29,7 @@ aws secretsmanager get-secret-value --secret-id ${gitlabIdRsaPub} | jq -r .Secre
 
 chmod 644 ~/.ssh/id_rsa.pub
 chmod 600 ~/.ssh/id_rsa
-# git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
+
 git clone git@gitlab.com:tag-this-site/infrastructure.git
 
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/infrastructure/lib/cloudwatch-agent-config.json

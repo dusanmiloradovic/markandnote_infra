@@ -9,6 +9,7 @@ import {
   aws_sqs as sqs,
   aws_route53 as route53,
   aws_certificatemanager as acm,
+    aws_autoscaling as autoscaling,
   Duration,
   Fn,
   RemovalPolicy,
@@ -99,6 +100,8 @@ export class BackgroundProcessingStack extends Stack {
       }
     );
 
+
+
     const vpc = new ec2.Vpc(this, "pages-processing-vpc", {
       ipAddresses: ec2.IpAddresses.cidr("10.0.0.0/16"),
       natGateways: 0,
@@ -169,6 +172,24 @@ export class BackgroundProcessingStack extends Stack {
       }
     );
 
+    const autoscalingGroup = new autoscaling.AutoScalingGroup(
+        this,
+        "autoscalinggroup",
+        {
+          desiredCapacity: 1,
+          instanceType: ec2.InstanceType.of(
+              ec2.InstanceClass.T3,
+              ec2.InstanceSize.MICRO
+          ),
+          machineImage: ec2.MachineImage.latestAmazonLinux2023(),
+          maxCapacity: 4,
+          minCapacity: 1,
+          role: backgroundProcessRole,
+          securityGroup: backgroundProcessSG,
+          vpc,
+        }
+    );
+
     const logGroup = new logs.LogGroup(this, "BackgroundProcessing", {
       logGroupName: "BackgroundProcessing",
     });
@@ -202,7 +223,7 @@ export class BackgroundProcessingStack extends Stack {
 
     // console.log(userDataScript);
     backgroundProcessingEc2Instance.addUserData(userDataScript);
-
+    autoscalingGroup.addUserData(userDataScript);
     const webSiteBucket = new s3.Bucket(this, "Website", {
       publicReadAccess: false,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
