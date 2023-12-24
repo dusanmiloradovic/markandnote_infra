@@ -6,7 +6,6 @@ import {
   receiveAndProcessArchivePageMessage,
   receiveAndProcessThumbnailBrowserMessage
 } from "./sqs-reveivers";
-import {saveHtmlPage} from "./puppeteer-utils";
 
 const app = express();
 const port = 3000;
@@ -18,15 +17,17 @@ app.get("/", (req, res) => {
     res.send("Query param 'url' has to be of type string");
     return;
   }
-  saveHtmlPage(url)
-    .then((folderPath) => {
-      console.log("got the puppet");
-      res.send(folderPath);
-    })
-    .catch((error) => {
-      console.log(error);
-      res.send("Nay");
-    });
+  // puppeteer not ready this will be used for health checks
+  // saveHtmlPage(url)
+  //   .then((folderPath) => {
+  //     console.log("got the puppet");
+  //     res.send(folderPath);
+  //   })
+  //   .catch((error) => {
+  //     console.log(error);
+  //     res.send("Nay");
+  //   });
+    res.send("OK");
 });
 
 app.listen(port, () => {
