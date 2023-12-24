@@ -24,7 +24,7 @@
     "fast-mhtml": "^2.1.0",
     "image-thumbnail": "^1.0.15",
     "md5": "^2.3.0",
-    "puppeteer": "^18.0.5",
+    "puppeteer": "^21.6.1",
     "puppeteer-extra": "^3.3.4",
     "puppeteer-extra-plugin-adblocker": "^2.13.5",
     "puppeteer-extra-plugin-stealth": "^2.11.1"

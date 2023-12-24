@@ -15,8 +15,11 @@ curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 # Install nvm
 nvm install 18
 nvm use 18
+
+npm install -g yarn
+
 cd ~
-echo "why" > qw1436.txt
+echo "why" > qw1446.txt
 
 ssh-keyscan -t rsa gitlab.com >> ~/.ssh/known_hosts
 
@@ -27,15 +30,15 @@ aws secretsmanager get-secret-value --secret-id ${gitlabIdRsaPub} | jq -r .Secre
 chmod 644 ~/.ssh/id_rsa.pub
 chmod 600 ~/.ssh/id_rsa
 # git clone https://maximoplus.com/ADv7aSqVvJMjyw8Y7UwL8EXDSbY2MF345yU6abmGe6UaHnppYf/docbookmark-infra.git
-git clone  git@gitlab.com:tag-this-site/infrastructure.git
+git clone git@gitlab.com:tag-this-site/infrastructure.git
 
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/home/ec2-user/infrastructure/lib/cloudwatch-agent-config.json
 cd infrastructure/backgroundProcessing
 echo "S3_BUCKET=${s3Bucket}" >> .env
 echo "THUMBNAIL_QUEUE_URL=${thumbnailQueueUrl}" >> .env
 echo "PAGE_ARCHIVAL_QUEUE_URL=${pageArchivalQueueUrl}" >> .env
-npm install
-npm run build
+yarn install
+yarn build
 nohup node dist/app.js >output.log 2>&1 &
 echo "Done"
 EOF
