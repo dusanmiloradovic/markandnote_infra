@@ -6,7 +6,8 @@ import {
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import { uploadOneThumbnail } from "../s3-utils/index";
-import { extractThumbnailDirectlyFromUrl } from "../puppeteer-utils";
+
+import {extractThumbnailDirectlyFromUrl} from "../thumbnails";
 
 const THUMBNAIL_QUEUE_URL = process.env.THUMBNAIL_QUEUE_URL;
 const PAGE_ARCHIVAL_QUEUE_URL = process.env.PAGE_ARCHIVAL_QUEUE_URL;
