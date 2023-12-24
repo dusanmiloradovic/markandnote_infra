@@ -14,6 +14,7 @@ import {
   RemovalPolicy,
   Stack,
   StackProps,
+  aws_secretsmanager as secretsmanager,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 
@@ -79,43 +80,6 @@ export class BackgroundProcessingStack extends Stack {
         ],
       })
     );
-
-    // const responseHeaderPolicyOld = new cloudfront.ResponseHeadersPolicy(
-    //     this,
-    //     "SecurityHeadersResponseHeaderPolicy",
-    //     {
-    //         comment: "Security headers response header policy",
-    //         securityHeadersBehavior: {
-    //             contentSecurityPolicy: {
-    //                 override: true,
-    //                 contentSecurityPolicy: "default-src 'self'",
-    //             },
-    //             strictTransportSecurity: {
-    //                 override: true,
-    //                 accessControlMaxAge: Duration.days(2 * 365),
-    //                 includeSubdomains: true,
-    //                 preload: true,
-    //             },
-    //             contentTypeOptions: {
-    //                 override: true,
-    //             },
-    //             referrerPolicy: {
-    //                 override: true,
-    //                 referrerPolicy:
-    //                 cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-    //             },
-    //             xssProtection: {
-    //                 override: true,
-    //                 protection: true,
-    //                 modeBlock: true,
-    //             },
-    //             // frameOptions: {
-    //             //   override: true,
-    //             //   frameOption: cloudfront.HeadersFrameOption.DENY
-    //             // } // think more, maybe frame from the site itself
-    //         },
-    //     }
-    // );
 
     const cloudfrontDistribution = new cloudfront.Distribution(
       this,
@@ -199,7 +163,7 @@ export class BackgroundProcessingStack extends Stack {
           ec2.InstanceSize.MICRO
         ), //TODO change this in settings
         role: backgroundProcessRole,
-        machineImage: ec2.MachineImage.latestAmazonLinux2(),
+        machineImage: ec2.MachineImage.latestAmazonLinux2023(),
         keyName: "background-processing",
         userDataCausesReplacement: true,
       }
@@ -211,6 +175,18 @@ export class BackgroundProcessingStack extends Stack {
     logGroup.grantWrite(new iam.ServicePrincipal("ec2.amazonaws.com"));
     logGroup.grantWrite(backgroundProcessRole);
 
+    const gitLabIdRsaSecret = secretsmanager.Secret.fromSecretCompleteArn(
+      this,
+      "GitlabIdRsa",
+      process.env.GITLAB_ID_RSA!
+    );
+    const gitLabIdRsaPubSecret = secretsmanager.Secret.fromSecretCompleteArn(
+        this,
+        "GitlabIdRsaPub",
+        process.env.GITLAB_ID_RSA_PUB!
+    );
+    gitLabIdRsaSecret.grantRead(backgroundProcessRole);
+    gitLabIdRsaPubSecret.grantRead(backgroundProcessRole);
     let userDataScript = readFileSync("./lib/user-data.sh", "utf8");
     userDataScript = userDataScript.replace("${s3Bucket}", bucket.bucketName);
     userDataScript = userDataScript.replace(
@@ -221,6 +197,9 @@ export class BackgroundProcessingStack extends Stack {
       "${pageArchivalQueueUrl}",
       pageArchivalQueueUrl
     );
+    userDataScript = userDataScript.replace("${gitlabIdRsa}", process.env.GITLAB_ID_RSA!);
+    userDataScript = userDataScript.replace("${gitlabIdRsaPub}", process.env.GITLAB_ID_RSA_PUB!);
+
     // console.log(userDataScript);
     backgroundProcessingEc2Instance.addUserData(userDataScript);
 
@@ -249,7 +228,11 @@ export class BackgroundProcessingStack extends Stack {
       defaultTtl: Duration.seconds(0),
     });
 
-    const webSiteCertificate = acm.Certificate.fromCertificateArn(this,"Certificate",process.env.CERTIFICATE_ARN!);
+    const webSiteCertificate = acm.Certificate.fromCertificateArn(
+      this,
+      "Certificate",
+      process.env.CERTIFICATE_ARN!
+    );
 
     const fullCloudFrontDistribution = new cloudfront.Distribution(
       this,
@@ -304,7 +287,7 @@ export class BackgroundProcessingStack extends Stack {
       target: route53.RecordTarget.fromAlias(
         new CloudFrontTarget(fullCloudFrontDistribution)
       ),
-      zone: hostedZone
+      zone: hostedZone,
     });
     // const myHostedZone = new route53.HostedZone(this, "HostedZone", {
     //   zoneName: process.env.DOMAIN_NAME!,
