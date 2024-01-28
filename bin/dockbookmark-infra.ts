@@ -3,8 +3,8 @@ import * as cdk from 'aws-cdk-lib';
 import {AppStack} from '../lib/app-stack';
 import {BackgroundProcessingStack} from "../lib/background-processing-stack";
 
-require("dotenv").config();
-
+//require("dotenv").config();
+// will be replaced with dotenvx directly from package.json
 const app = new cdk.App();
 
 const appStack = new AppStack(app, 'DockbookmarkInfraStack');

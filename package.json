@@ -9,8 +9,9 @@
     "watch": "tsc -w",
     "test": "jest",
     "cdk": "cdk",
-    "deploy": "cdk deploy --all",
-    "destroy": "cdk destroy --all"
+    "deploy": "dotenvx run --env-file=.env.dev cdk deploy --all",
+    "destroy": "dotenvx run --env-file=.env.dev cdk destroy --all",
+    "deploy-prod": "dotenvx run --env.file=.env.production cdk --profile markandnoteprod deploy --all"
   },
   "devDependencies": {
     "@types/jest": "^28.1.1",
@@ -35,6 +36,7 @@
     "@aws-sdk/client-ses": "^3.433.0",
     "@aws-sdk/client-sqs": "^3.433.0",
     "@aws-sdk/lib-dynamodb": "^3.433.0",
+    "@dotenvx/dotenvx": "^0.14.1",
     "@types/aws-lambda": "^8.10.100",
     "@types/md5": "^2.3.2",
     "aws-cdk-lib": "2.102.0",
