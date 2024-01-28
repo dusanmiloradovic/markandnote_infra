@@ -9,9 +9,9 @@
     "watch": "tsc -w",
     "test": "jest",
     "cdk": "cdk",
-    "deploy": "dotenvx run --env-file=.env.dev cdk deploy --all",
-    "destroy": "dotenvx run --env-file=.env.dev cdk destroy --all",
-    "deploy-prod": "dotenvx run --env.file=.env.production cdk --profile markandnoteprod deploy --all"
+    "deploy": "dotenvx run --env-file=.env.dev -- cdk deploy --all",
+    "destroy": "dotenvx run --env-file=.env.dev -- cdk destroy --all",
+    "deploy-prod": "dotenvx run --env.file=.env.production -- cdk --profile markandnoteprod deploy --all"
   },
   "devDependencies": {
     "@types/jest": "^28.1.1",
