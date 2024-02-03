@@ -172,8 +172,9 @@ export class BackgroundProcessingStack extends Stack {
         }
     );
 
+    const accountId = Stack.of(this).account;
     const logGroup = new logs.LogGroup(this, "BackgroundProcessing", {
-      logGroupName: "BackgroundProcessing",
+      logGroupName: `BackgroundProcessing-${accountId}`,
     });
     logGroup.grantWrite(new iam.ServicePrincipal("ec2.amazonaws.com"));
     logGroup.grantWrite(backgroundProcessRole);
