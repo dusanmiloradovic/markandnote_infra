@@ -238,7 +238,7 @@ export class BackgroundProcessingStack extends Stack {
 
     const appRewriteFunction = new cloudfront.Function(this,"apiRewriteFunction",{
       code:cloudfront.FunctionCode.fromFile({
-        filePath : "./cloudfront-functions/rewrite-app.js"
+        filePath : "./lib/cloudfront-functions/rewrite-app.js"
       })
     });
 
