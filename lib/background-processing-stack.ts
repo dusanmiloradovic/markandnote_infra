@@ -236,6 +236,12 @@ export class BackgroundProcessingStack extends Stack {
       process.env.CERTIFICATE_ARN!
     );
 
+    const appRewriteFunction = new cloudfront.Function(this,"apiRewriteFunction",{
+      code:cloudfront.FunctionCode.fromFile({
+        filePath : "./cloudfront-functions/rewrite-app.js"
+      })
+    });
+
     const fullCloudFrontDistribution = new cloudfront.Distribution(
       this,
       "MarkAndNoteDistribution",
@@ -249,10 +255,14 @@ export class BackgroundProcessingStack extends Stack {
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         },
         additionalBehaviors: {
-          "*.html": {
+          "app/*": {
             origin: new origins.S3Origin(webSiteBucket),
             viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
             cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+            functionAssociations: [{
+              function: appRewriteFunction,
+              eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+            }],
           },
           "thumbnails/*": {
             origin: new origins.S3Origin(bucket, {
