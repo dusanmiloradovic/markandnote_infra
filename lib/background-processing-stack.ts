@@ -251,7 +251,7 @@ export class BackgroundProcessingStack extends Stack {
         certificate: webSiteCertificate,
         defaultBehavior: {
           origin: new origins.S3Origin(webSiteBucket),
-          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         },
         additionalBehaviors: {
