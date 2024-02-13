@@ -18,8 +18,19 @@ import { DbUser } from "./types";
 
 const TableName = process.env.USER_DATA_TABLE;
 
+function getPromotion(user:DbUser):DbUser{
+  // every newly created user will get 30 days of the tier2 trial
+  // this will go to the separate service later, this is the simplest version
+  let d = new Date();
+  d.setDate( d.getDate() + 30 );
+  return {
+    ...user,
+    usertype: "tier2",
+    tierExpiresOn:d.getTime(),
+  };
+}
 export async function checkIfUserInDb(
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ) {
   console.log(event);
   const userDetails = await getUserDetailsFromApiEvent(event);
@@ -37,9 +48,9 @@ export async function checkIfUserInDb(
   const getRez = await ddbDocClient.send(new GetCommand(getCommandInput));
   if (!getRez.Item) {
     console.log(
-      `Adding the user ${userDetails.displayname} with ${userDetails.email} to the user table`
+      `Adding the user ${userDetails.displayname} with ${userDetails.email} to the user table`,
     );
-    const Item: DbUser = {
+    let Item: DbUser = {
       user: userDetails.userid,
       email: userDetails.email,
       phone: userDetails.phonenumber,
@@ -48,6 +59,7 @@ export async function checkIfUserInDb(
       lastLoginOn: new Date().getTime(),
       usertype: "freeTier",
     };
+    Item = getPromotion(Item);
     const putItemCommand: PutCommandInput = {
       TableName,
       Item,
@@ -70,7 +82,7 @@ export async function checkIfUserInDb(
 
 export async function getAttributeFromUserDataTable(
   userId: string,
-  attributeName: string
+  attributeName: string,
 ) {
   const res = await ddbDocClient.send(
     new QueryCommand({
@@ -78,7 +90,7 @@ export async function getAttributeFromUserDataTable(
       KeyConditionExpression: "#user=:user",
       ExpressionAttributeNames: { "#user": "user" },
       ExpressionAttributeValues: { ":user": userId },
-    })
+    }),
   );
   if (!res?.Items || res.Items!.length === 0) {
     return undefined;
@@ -94,7 +106,7 @@ export interface AssignTierEvent {
   userId: string;
   email: string;
   tier: string;
-  validUntil: number; // epoch
+  validUntil: number| null; // epoch. as per dynamodb-lib the null should be used instead of undefined
 }
 
 export async function assignTier({
@@ -114,8 +126,8 @@ export async function assignTier({
     ExpressionAttributeValues: {
       ":tierExpiresOn": validUntil,
       ":tier": tier,
-      ":lastPayedUserStatus": tier,
-      ":lastPayDate": new Date().getTime(),
+      ":lastPayedUserStatus": validUntil ? tier : null,
+      ":lastPayDate": validUntil ? new Date().getTime() : null,
       ":nextPayDate": validUntil,
     },
   };
@@ -124,7 +136,7 @@ export async function assignTier({
 
 async function getDbUser(
   userId: string,
-  email: string
+  email: string,
 ): Promise<DbUser | undefined> {
   const getCommandInput: GetCommandInput = {
     TableName,
@@ -141,7 +153,7 @@ async function getDbUser(
 }
 
 export async function getDbUserFromEmail(
-  email: string
+  email: string,
 ): Promise<DbUser | undefined> {
   const queryCommandInput: QueryCommandInput = {
     TableName,
@@ -178,7 +190,7 @@ export async function getUserDbData(userId: string, email: string) {
       userId,
       email,
       tier: "freeTier",
-      validUntil: new Date("2100-01-01").getTime(),
+      validUntil: null,
     });
     dbUser.usertype = "freeTier";
     return dbUser;
@@ -189,7 +201,7 @@ export async function getUserDbData(userId: string, email: string) {
 export async function assignStripeId(
   userId: string,
   email: string,
-  stripeId: string
+  stripeId: string,
 ) {
   const updateCommand = new UpdateCommand({
     TableName,

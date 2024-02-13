@@ -18,7 +18,7 @@ async function proceedPaidSubscription(validEvent: Stripe.Event) {
   const currentPeriodEnds = subscription.current_period_end * 1000;
   const product = subscription.items.data[0].plan.product as string;
   const tier = tierProductMapping[product];
-  console.log(`Got the product ${product}, but the product id env ${process.env.STRIPE_PRODUCT_ID_TIER2}`);
+
   if (!tier) {
     console.error(`Invalid product ${product}`);
     return;
