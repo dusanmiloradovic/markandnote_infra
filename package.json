@@ -17,7 +17,7 @@
     "@types/jest": "^28.1.1",
     "@types/node": "16.18",
     "@types/prettier": "2.6.0",
-    "aws-cdk": "2.102.0",
+    "aws-cdk": "2.128.0",
     "cross-env": "^7.0.3",
     "dotenv": "^16.3.1",
     "jest": "^27.5.1",
