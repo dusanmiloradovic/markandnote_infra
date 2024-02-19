@@ -1,7 +1,8 @@
 import {
-  AttributeType,
+  AttributeType, ChangePasswordCommand,
   CognitoIdentityProviderClient,
-  GetUserCommand, GetUserCommandOutput,
+  GetUserCommand,
+  GetUserCommandOutput,
   ListUsersCommand,
   ListUsersRequest,
 } from "@aws-sdk/client-cognito-identity-provider";
@@ -96,19 +97,29 @@ export const WRONG_USER_RESPONSE = {
   statusCode: 500,
 };
 
-export async function getUserDetailsFromApiEvent(
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
-): Promise<UserDetails | null> {
-  const user = getUserFromApiEvent(event);
+function getAccessToken(event:APIGatewayProxyEventV2WithJWTAuthorizer){
   let token: string = event.headers.authorization!;
   if (!token) {
     return null;
   }
   token = token.replace("Bearer ", "");
+  return token;
+}
+
+export async function getUserDetailsFromApiEvent(
+  event: APIGatewayProxyEventV2WithJWTAuthorizer
+): Promise<UserDetails | null> {
+  const user = getUserFromApiEvent(event);
+  let token = getAccessToken(event);
+  if (!token){
+    return null;
+  }
   let userDetails = await getUserDetailsFromCognito(token);
   userDetails.userid = user;
   return userDetails;
 }
+
+
 
 export function getUserFromApiEvent(
   event: APIGatewayProxyEventV2WithJWTAuthorizer
@@ -148,4 +159,20 @@ export async function getEmailFromUserId(userId: string) {
   const email =  await getAttributeFromUserDataTable(userId,"email");
   emailByUserId[userId] = email;
   return email;
+}
+
+
+export async function changeExistingUserPassword(event: APIGatewayProxyEventV2WithJWTAuthorizer){
+  const token = getAccessToken(event);
+  if (!token){
+    throw new Error("Invalid session");
+  }
+  const body = event.body;
+  const {oldPassword, newPassword}: { oldPassword:string, newPassword:string } = JSON.parse(body!);
+  const command = new ChangePasswordCommand({
+    AccessToken: token,
+    PreviousPassword: oldPassword,
+    ProposedPassword: newPassword,
+  });
+  await cognito.send(command);
 }

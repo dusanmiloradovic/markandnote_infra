@@ -310,7 +310,7 @@ export async function getPublicThreadAndStartIfNotExists(
   );
   if (data.Item) {
     await addUserToAThread(user, threadId);
-    return data.Item.threadId;
+    return data.Item.threadInfo;
   }
   return await startPublicThread(user, pageTitle, siteurl);
 }

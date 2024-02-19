@@ -6,6 +6,7 @@ import {
 } from "aws-lambda";
 import { Comment } from "./bookmarkData/external-types";
 import {
+  changeExistingUserPassword,
   getUserDetailsFromApiEvent,
   getUserFromApiEvent,
   WRONG_USER_RESPONSE,
@@ -41,12 +42,12 @@ import {
 import { checkIfUserInDb, getUserDbData } from "./userCheck";
 import { sendThumbnailDataToProcessing } from "./bookmarkData/browserGeneratedThumbnail";
 import { startSubscription } from "./stripe/createSession";
-import {processWebhookEvent} from "./stripe/webhook";
-import {changeSubscription} from "./stripe/changeSubscription";
-import {upgradeStripeSubscription} from "./stripe/upgradeSubscription";
+import { processWebhookEvent } from "./stripe/webhook";
+import { changeSubscription } from "./stripe/changeSubscription";
+import { upgradeStripeSubscription } from "./stripe/upgradeSubscription";
 
 export const setCommentsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   try {
     console.log("event", event);
@@ -121,7 +122,7 @@ export const setCommentsHandler = async (
 };
 
 export const getCommentsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   try {
     const user = getUserFromApiEvent(event);
@@ -143,7 +144,7 @@ export const getCommentsHandler = async (
 };
 
 export const isWebSiteIgnoredHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
@@ -160,7 +161,7 @@ export const isWebSiteIgnoredHandler = async (
 };
 
 export const ignoreWebSiteHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
@@ -177,7 +178,7 @@ export const ignoreWebSiteHandler = async (
 };
 
 export const startThreadHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -209,10 +210,10 @@ export const startThreadHandler = async (
   let threadName = qryParams["threadName"];
   let threadDescription = qryParams["threadDescription"];
   threadName = threadName?.trim(); // looks like cloudfront might pass some extra space here
-  threadDescription =threadDescription?.trim();
+  threadDescription = threadDescription?.trim();
   if (!privateThread || privateThread === "false") {
     console.log(
-      `Starting the public thread with the user ${user} and url ${url}`
+      `Starting the public thread with the user ${user} and url ${url}`,
     );
     try {
       const threadId = await startPublicThread(user, url, pageTitle);
@@ -238,7 +239,7 @@ export const startThreadHandler = async (
       url,
       pageTitle,
       threadName,
-      threadDescription
+      threadDescription,
     );
   } catch (e: any) {
     return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
@@ -247,7 +248,7 @@ export const startThreadHandler = async (
 };
 
 export const getThreadsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters | undefined =
@@ -268,7 +269,7 @@ export const getThreadsHandler = async (
 };
 
 export const visitThreadHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters | undefined =
@@ -285,7 +286,7 @@ export const visitThreadHandler = async (
 };
 
 export const getPublicThreadAndStartIfNotExistsHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
@@ -303,7 +304,7 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
   const threadInfo = await getPublicThreadAndStartIfNotExists(
     user,
     url,
-    pageTitle
+    pageTitle,
   );
   return {
     statusCode: 200,
@@ -312,7 +313,7 @@ export const getPublicThreadAndStartIfNotExistsHandler = async (
 };
 
 export const inviteUserToAThread = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -333,7 +334,7 @@ export const inviteUserToAThread = async (
       threadId,
       message,
       email,
-      invitedUser
+      invitedUser,
     );
     return {
       statusCode: 200,
@@ -345,7 +346,7 @@ export const inviteUserToAThread = async (
 };
 
 export const acceptOrRejectThreadInvitation = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const body = event.body;
@@ -358,7 +359,7 @@ export const acceptOrRejectThreadInvitation = async (
 };
 
 export const getThreadInvites = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
@@ -375,7 +376,7 @@ export const getThreadInvites = async (
 };
 
 export const getInvited = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const invitedUsers = await getInvitedUsers(user);
@@ -386,7 +387,7 @@ export const getInvited = async (
 };
 
 export const getThreadInfo = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const user = getUserFromApiEvent(event);
   const qryParams: APIGatewayProxyEventQueryStringParameters =
@@ -406,7 +407,7 @@ export const getThreadInfo = async (
 };
 
 export const verifyUser = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   await checkIfUserInDb(event);
   return {
@@ -416,7 +417,7 @@ export const verifyUser = async (
 };
 
 export const uploadBrowserThumbnail = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const { url, imageData } = JSON.parse(event.body!);
   await sendThumbnailDataToProcessing(url, imageData);
@@ -427,7 +428,7 @@ export const uploadBrowserThumbnail = async (
 };
 
 export const getUserData = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -446,7 +447,7 @@ export const getUserData = async (
 };
 
 export const deleteUserThreadHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -477,7 +478,7 @@ export const deleteUserThreadHandler = async (
 };
 
 export const forgetUserSiteHandler = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -508,7 +509,7 @@ export const forgetUserSiteHandler = async (
 };
 
 export const startStripeSubscriptionSession = async (
-  event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -525,7 +526,7 @@ export const startStripeSubscriptionSession = async (
   const rez = await startSubscription(
     userDetails.userid,
     userDetails.email,
-    productId!
+    productId!,
   );
   return {
     statusCode: 200,
@@ -534,14 +535,14 @@ export const startStripeSubscriptionSession = async (
 };
 
 export const stripeWebHookHandler = async (
-  event: APIGatewayEvent
+  event: APIGatewayEvent,
 ): Promise<APIGatewayProxyResultV2> => {
   const headers = event.headers;
   const body = event.body;
-  if (!body){
+  if (!body) {
     return {
       statusCode: 500,
-      body: JSON.stringify("Stripe didn't send body with webhook")
+      body: JSON.stringify("Stripe didn't send body with webhook"),
     };
   }
   await processWebhookEvent(headers, body);
@@ -550,8 +551,8 @@ export const stripeWebHookHandler = async (
   };
 };
 
-export const updateStripeSubscription =  async (
-    event: APIGatewayProxyEventV2WithJWTAuthorizer
+export const updateStripeSubscription = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -562,7 +563,10 @@ export const updateStripeSubscription =  async (
       statusCode: 500,
     };
   }
-  const stripeUrl  = await changeSubscription(userDetails.userid, userDetails.email);
+  const stripeUrl = await changeSubscription(
+    userDetails.userid,
+    userDetails.email,
+  );
   return {
     statusCode: 200,
     body: JSON.stringify({ location: stripeUrl }),
@@ -570,7 +574,7 @@ export const updateStripeSubscription =  async (
 };
 
 export const upgradeSubscription = async (
-    event: APIGatewayProxyEventV2WithJWTAuthorizer
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
   const userDetails = await getUserDetailsFromApiEvent(event);
   if (!userDetails) {
@@ -582,13 +586,32 @@ export const upgradeSubscription = async (
     };
   }
   const qryParams: APIGatewayProxyEventQueryStringParameters =
-      event.queryStringParameters!;
+    event.queryStringParameters!;
   const priceId = qryParams["priceId"];
   const rez = await upgradeStripeSubscription(
-      userDetails.userid,
-      userDetails.email,
-      priceId!
+    userDetails.userid,
+    userDetails.email,
+    priceId!,
   );
+  return {
+    statusCode: 200,
+    body: JSON.stringify("OK"),
+  };
+};
+
+export const changePassword = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
+): Promise<APIGatewayProxyResultV2> => {
+  const userDetails = await getUserDetailsFromApiEvent(event);
+  if (!userDetails) {
+    return {
+      body: JSON.stringify({
+        message: "Invalid user",
+      }),
+      statusCode: 500,
+    };
+  }
+  await changeExistingUserPassword(event);
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),

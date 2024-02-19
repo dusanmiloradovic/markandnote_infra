@@ -20,7 +20,7 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { updateStripeSubscription } from "../resources/apigw";
+import {changePassword, updateStripeSubscription} from "../resources/apigw";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -637,6 +637,23 @@ export class AppStack extends Stack {
     userDataTable.grantReadWriteData(upgradeSubscriptionF);
     upgradeSubscriptionF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const changePasswordF = new NodejsFunction(this, "changePassword", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_18_X,
+      handler: "changePassword",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -748,6 +765,10 @@ export class AppStack extends Stack {
       upgradeSubscriptionF
     );
 
+    const changePasswordIntegration = new HttpLambdaIntegration(
+        "changePassword",
+        changePasswordF
+    );
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -901,6 +922,13 @@ export class AppStack extends Stack {
       integration: upgradeSubscriptionIntegration,
       authorizer,
     });
+
+    httpApi.addRoutes({
+      path: "/api/change-password",
+      methods: [HttpMethod.POST],
+      integration: changePasswordIntegration,
+      authorizer,
+    })
 
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
