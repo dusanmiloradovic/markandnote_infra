@@ -611,7 +611,14 @@ export const changePassword = async (
       statusCode: 500,
     };
   }
-  await changeExistingUserPassword(event);
+  try {
+    await changeExistingUserPassword(event);
+  } catch (e: any) {
+    if (!e.message && !e.errorMessage) {
+      throw e;
+    }
+    return { body: e.message || e.errorMessage, statusCode: 500 };
+  }
   return {
     statusCode: 200,
     body: JSON.stringify("OK"),

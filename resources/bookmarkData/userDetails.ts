@@ -1,5 +1,6 @@
 import {
-  AttributeType, ChangePasswordCommand,
+  AttributeType,
+  ChangePasswordCommand,
   CognitoIdentityProviderClient,
   GetUserCommand,
   GetUserCommandOutput,
@@ -174,5 +175,5 @@ export async function changeExistingUserPassword(event: APIGatewayProxyEventV2Wi
     PreviousPassword: oldPassword,
     ProposedPassword: newPassword,
   });
-  await cognito.send(command);
+    await cognito.send(command);
 }
