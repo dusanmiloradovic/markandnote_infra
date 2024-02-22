@@ -588,7 +588,7 @@ export const upgradeSubscription = async (
   const qryParams: APIGatewayProxyEventQueryStringParameters =
     event.queryStringParameters!;
   const priceId = qryParams["priceId"];
-  const rez = await upgradeStripeSubscription(
+  await upgradeStripeSubscription(
     userDetails.userid,
     userDetails.email,
     priceId!,
@@ -617,7 +617,10 @@ export const changePassword = async (
     if (!e.message && !e.errorMessage) {
       throw e;
     }
-    return { body: e.message || e.errorMessage, statusCode: 500 };
+    return {
+      body: JSON.stringify({ message: e.message || e.errorMessage }),
+      statusCode: 500,
+    };
   }
   return {
     statusCode: 200,
