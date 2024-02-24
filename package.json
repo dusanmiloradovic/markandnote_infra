@@ -1,5 +1,6 @@
 {
   "name": "dockbookmark-infra",
+  "license": "Proprietary",
   "version": "0.1.0",
   "bin": {
     "dockbookmark-infra": "bin/dockbookmark-infra.js"

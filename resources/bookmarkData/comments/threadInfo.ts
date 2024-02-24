@@ -312,7 +312,7 @@ export async function getPublicThreadAndStartIfNotExists(
     await addUserToAThread(user, threadId);
     return data.Item.threadInfo;
   }
-  return await startPublicThread(user, pageTitle, siteurl);
+  return await startPublicThread(user,siteurl, pageTitle);
 }
 
 export async function visitThread(user: string, threadId: string) {
