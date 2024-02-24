@@ -286,9 +286,11 @@ export class AppStack extends Stack {
           THREAD_TABLE: threadTable.tableName,
           USER_POOL_ID: process.env.USER_POOL_ID!,
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
+          USER_DATA_TABLE: userDataTable.tableName,
         },
       }
     );
+    userDataTable.grantReadWriteData(startThreadF);
     threadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
       cognitoListUsersPolicy
