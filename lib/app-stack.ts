@@ -290,7 +290,7 @@ export class AppStack extends Stack {
         },
       }
     );
-    userDataTable.grantReadWriteData(startThreadF);
+    userDataTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
       cognitoListUsersPolicy
