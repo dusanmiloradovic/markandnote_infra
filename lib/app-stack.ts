@@ -3,13 +3,13 @@ import {
   aws_dynamodb as dynamodb,
   aws_lambda as lambda,
   aws_s3 as s3,
-  aws_sqs as sqs,
   aws_secretsmanager as secretsmanager,
+  aws_sqs as sqs,
   CfnOutput,
   Duration,
+  SecretValue,
   Stack,
   StackProps,
-  SecretValue,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
@@ -20,7 +20,8 @@ import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-al
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import {changePassword, updateStripeSubscription} from "../resources/apigw";
+import { changePassword, updateStripeSubscription } from "../resources/apigw";
+import { BillingMode } from "aws-cdk-lib/aws-dynamodb";
 
 const accountId = process.env.ACCOUNT_ID;
 const emailIdentity = process.env.EMAIL_IDENTITY;
@@ -69,20 +70,24 @@ export class AppStack extends Stack {
 
     const ignoreUsersTable = new dynamodb.Table(this, "IgnoreUsers", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
     });
 
     const ignoreCommentsTable = new dynamodb.Table(this, "IgnoreComments", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "threadId", type: dynamodb.AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
     });
 
     const ignoredWebsites = new dynamodb.Table(this, "IgnoredWebsites", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
     });
 
     const userDataTable = new dynamodb.Table(this, "UserDataTable", {
       partitionKey: { name: "user", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "email", type: dynamodb.AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
     });
 
     userDataTable.addGlobalSecondaryIndex({
@@ -113,6 +118,7 @@ export class AppStack extends Stack {
         name: "sk",
         type: dynamodb.AttributeType.STRING,
       },
+      billingMode: BillingMode.PAY_PER_REQUEST,
     });
     threadTable.addLocalSecondaryIndex({
       indexName: "ThreadSorted",
