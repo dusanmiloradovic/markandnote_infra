@@ -1,21 +1,21 @@
 import {
+  aws_autoscaling as autoscaling,
+  aws_certificatemanager as acm,
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
   aws_ec2 as ec2,
   aws_iam as iam,
   aws_logs as logs,
+  aws_route53 as route53,
   aws_s3 as s3,
   aws_s3_deployment as s3Deploy,
+  aws_secretsmanager as secretsmanager,
   aws_sqs as sqs,
-  aws_route53 as route53,
-  aws_certificatemanager as acm,
-    aws_autoscaling as autoscaling,
   Duration,
   Fn,
   RemovalPolicy,
   Stack,
   StackProps,
-  aws_secretsmanager as secretsmanager,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 
@@ -27,7 +27,12 @@ import {
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
 import { readFileSync } from "fs";
-import { Effect, PolicyDocument, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import {
+  Effect,
+  PolicyDocument,
+  PolicyStatement,
+  ServicePrincipal,
+} from "aws-cdk-lib/aws-iam";
 import { HttpMethods } from "aws-cdk-lib/aws-s3";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 
@@ -101,12 +106,11 @@ export class BackgroundProcessingStack extends Stack {
     );
 
 
-
     const vpc = new ec2.Vpc(this, "pages-processing-vpc", {
       ipAddresses: ec2.IpAddresses.cidr("10.0.0.0/16"),
       natGateways: 0,
       subnetConfiguration: [
-        { name: "public", cidrMask: 24, subnetType: ec2.SubnetType.PUBLIC },
+        {name: "public", cidrMask: 24, subnetType: ec2.SubnetType.PUBLIC},
       ],
     });
 
@@ -150,26 +154,26 @@ export class BackgroundProcessingStack extends Stack {
       "background-process-role",
       {
         assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
-        inlinePolicies: { s3Policy: ec2PolicyDocument },
+        inlinePolicies: {s3Policy: ec2PolicyDocument},
       }
     );
 
     const autoscalingGroup = new autoscaling.AutoScalingGroup(
-        this,
-        "autoscalinggroup",
-        {
-          desiredCapacity: 1,
-          instanceType: ec2.InstanceType.of(
-              ec2.InstanceClass.T3,
-              ec2.InstanceSize.MICRO
-          ),
-          machineImage: ec2.MachineImage.latestAmazonLinux2023(),
-          maxCapacity: 4,
-          minCapacity: 1,
-          role: backgroundProcessRole,
-          securityGroup: backgroundProcessSG,
-          vpc,
-        }
+      this,
+      "autoscalinggroup",
+      {
+        desiredCapacity: 1,
+        instanceType: ec2.InstanceType.of(
+          ec2.InstanceClass.T3,
+          ec2.InstanceSize.MICRO
+        ),
+        machineImage: ec2.MachineImage.latestAmazonLinux2023(),
+        maxCapacity: 4,
+        minCapacity: 1,
+        role: backgroundProcessRole,
+        securityGroup: backgroundProcessSG,
+        vpc,
+      }
     );
 
     const accountId = Stack.of(this).account;
@@ -185,9 +189,9 @@ export class BackgroundProcessingStack extends Stack {
       process.env.GITLAB_ID_RSA!
     );
     const gitLabIdRsaPubSecret = secretsmanager.Secret.fromSecretCompleteArn(
-        this,
-        "GitlabIdRsaPub",
-        process.env.GITLAB_ID_RSA_PUB!
+      this,
+      "GitlabIdRsaPub",
+      process.env.GITLAB_ID_RSA_PUB!
     );
     gitLabIdRsaSecret.grantRead(backgroundProcessRole);
     gitLabIdRsaPubSecret.grantRead(backgroundProcessRole);
@@ -236,9 +240,9 @@ export class BackgroundProcessingStack extends Stack {
       process.env.CERTIFICATE_ARN!
     );
 
-    const appRewriteFunction = new cloudfront.Function(this,"apiRewriteFunction",{
-      code:cloudfront.FunctionCode.fromFile({
-        filePath : "./lib/cloudfront-functions/rewrite-app.js"
+    const appRewriteFunction = new cloudfront.Function(this, "apiRewriteFunction", {
+      code: cloudfront.FunctionCode.fromFile({
+        filePath: "./lib/cloudfront-functions/rewrite-app.js"
       })
     });
 
@@ -301,6 +305,27 @@ export class BackgroundProcessingStack extends Stack {
       ),
       zone: hostedZone,
     });
+
+    const sesBucket = new s3.Bucket(this, "SESIncomingMail", {
+      publicReadAccess: false,
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      removalPolicy: RemovalPolicy.RETAIN,
+      accessControl: s3.BucketAccessControl.PRIVATE,
+      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+    });
+
+    sesBucket.addToResourcePolicy(new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: ['s3:*'],
+      resources: [sesBucket.arnForObjects('*')],
+      principals: [new ServicePrincipal("ses.amazonaws.com")],
+      conditions: {
+        "StringEquals": {
+          "AWS:SourceAccount": process.env.CDK_DEFAULT_ACCOUNT,
+        }
+      }
+    }))
     // const myHostedZone = new route53.HostedZone(this, "HostedZone", {
     //   zoneName: process.env.DOMAIN_NAME!,
     // });
