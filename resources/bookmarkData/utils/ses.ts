@@ -6,8 +6,7 @@ import {
 } from "@aws-sdk/client-ses";
 
 const ses = new SESClient({ region: "us-east-1" });
-const from = "jeffrey@tagthissite.com";
-const SourceArn="arn:aws:ses:us-east-1:204191505584:identity/tagthissite.com";
+const from = process.env.EMAIL_FROM;
 
 export async function sendInviteToThread(
   destEmail: string,
