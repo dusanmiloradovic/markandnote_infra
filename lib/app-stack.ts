@@ -434,7 +434,7 @@ export class AppStack extends Stack {
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
         EMAIL_FROM: process.env.EMAIL_FROM!,
-        WELCOME_TEMPLATE: process.env.WELCOME_TEPLATE!,
+        WELCOME_TEMPLATE: process.env.WELCOME_TEMPLATE!,
         IS_DEV: process.env.IS_DEV!,
         TEST_EMAIL: process.env.TEST_EMAIL!,
       },
