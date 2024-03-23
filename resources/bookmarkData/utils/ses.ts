@@ -1,7 +1,7 @@
 import {
   SendEmailCommand,
   SendEmailCommandInput,
-  SendRawEmailCommandInput,
+  SendTemplatedEmailCommand,
   SESClient,
 } from "@aws-sdk/client-ses";
 
@@ -12,10 +12,10 @@ export async function sendInviteToThread(
   destEmail: string,
   siteUrl: string,
   additionalMessage: string,
-  inviter: string
+  inviter: string,
 ) {
   console.log(
-    `Sending the message invite to the ${destEmail} for the ${siteUrl}`
+    `Sending the message invite to the ${destEmail} for the ${siteUrl}`,
   );
   const body = `${inviter} invites you to the discussion on the site ${siteUrl}
   If you don't have the Tag This Site account, you need to go to https://tagthissite.com and register
@@ -34,4 +34,14 @@ export async function sendInviteToThread(
   const result = await ses.send(new SendEmailCommand(sendEmailParams));
   console.log(result.$metadata!.httpStatusCode);
   console.log(`Email was sent to the dest email ${destEmail}`);
+}
+
+export async function sendWelcomeEmail(email: string, name: string) {
+  const sendTemplatedEmailCommand = new SendTemplatedEmailCommand({
+    Destination: { ToAddresses: [email] },
+    Source: process.env.EMAIL_FROM,
+    Template: process.env.WELCOME_TEMPLATE,
+    TemplateData: `{"name":"${name}"}`,
+  });
+  await ses.send(sendTemplatedEmailCommand);
 }

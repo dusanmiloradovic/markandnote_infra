@@ -8,27 +8,26 @@ import {
   UpdateCommand,
   UpdateCommandInput,
 } from "@aws-sdk/lib-dynamodb";
-import {
-  getEmailFromUserId,
-  getUserDetailsFromApiEvent,
-} from "../bookmarkData/userDetails";
+import { getUserDetailsFromApiEvent } from "../bookmarkData/userDetails";
 import { ddbDocClient } from "../bookmarkData/utils/dynamodb";
 import { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 import { DbUser } from "./types";
+import { sendWelcomeEmail } from "../bookmarkData/utils/ses";
 
 const TableName = process.env.USER_DATA_TABLE;
 
-function getPromotion(user:DbUser):DbUser{
+function getPromotion(user: DbUser): DbUser {
   // every newly created user will get 30 days of the tier2 trial
   // this will go to the separate service later, this is the simplest version
   let d = new Date();
-  d.setDate( d.getDate() + 30 );
+  d.setDate(d.getDate() + 30);
   return {
     ...user,
     usertype: "tier2",
-    tierExpiresOn:d.getTime(),
+    tierExpiresOn: d.getTime(),
   };
 }
+
 export async function checkIfUserInDb(
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ) {
@@ -66,6 +65,12 @@ export async function checkIfUserInDb(
     };
     await ddbDocClient.send(new PutCommand(putItemCommand));
     //TODO here check if the user with the same email was invited, and update the thread access tables
+    const emailAddress =
+      process.env.IS_DEV! === "true"
+        ? process.env.TEST_EMAIL
+        : userDetails.email;
+    const name = userDetails.displayname;
+    await sendWelcomeEmail(emailAddress!,name);
   } else {
     const updateItemCommand: UpdateCommandInput = {
       TableName,
@@ -106,7 +111,7 @@ export interface AssignTierEvent {
   userId: string;
   email: string;
   tier: string;
-  validUntil: number| null; // epoch. as per dynamodb-lib the null should be used instead of undefined
+  validUntil: number | null; // epoch. as per dynamodb-lib the null should be used instead of undefined
 }
 
 export async function assignTier({
