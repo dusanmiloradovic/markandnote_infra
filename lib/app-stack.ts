@@ -33,13 +33,13 @@ export class AppStack extends Stack {
     const userPool = cognito.UserPool.fromUserPoolId(
       this,
       process.env.USER_POOL_NAME!,
-      process.env.USER_POOL_ID!
+      process.env.USER_POOL_ID!,
     );
 
     const userPoolClient = cognito.UserPoolClient.fromUserPoolClientId(
       this,
       process.env.USER_POOL_CLIENT_NAME!,
-      process.env.USER_POOL_CLIENT_ID!
+      process.env.USER_POOL_CLIENT_ID!,
     );
 
     const authorizer = new HttpUserPoolAuthorizer(
@@ -49,7 +49,7 @@ export class AppStack extends Stack {
         userPoolClients: [userPoolClient],
 
         identitySource: ["$request.header.Authorization"],
-      }
+      },
     );
 
     const cognitoListUsersPolicyStatement = new PolicyStatement({
@@ -61,7 +61,7 @@ export class AppStack extends Stack {
     const cognitoListUsersPolicy = new Policy(
       this,
       "congito-list-users-policy",
-      { statements: [cognitoListUsersPolicyStatement] }
+      { statements: [cognitoListUsersPolicyStatement] },
     );
 
     const bucket: IBucket = new s3.Bucket(this, "DocBookmark", {
@@ -294,12 +294,12 @@ export class AppStack extends Stack {
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
           USER_DATA_TABLE: userDataTable.tableName,
         },
-      }
+      },
     );
     userDataTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     threadTable.grantReadWriteData(getPublicThreadAndStartIfNotExistsF);
     getPublicThreadAndStartIfNotExistsF.role?.attachInlinePolicy(
-      cognitoListUsersPolicy
+      cognitoListUsersPolicy,
     );
 
     const inviteUserF = new NodejsFunction(this, "inviteUserToAThread", {
@@ -339,7 +339,7 @@ export class AppStack extends Stack {
         environment: {
           THREAD_TABLE: threadTable.tableName,
         },
-      }
+      },
     );
     threadTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
 
@@ -433,6 +433,10 @@ export class AppStack extends Stack {
         USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        EMAIL_FROM: process.env.EMAIL_FROM!,
+        WELCOME_TEMPLATE: process.env.WELCOME_TEPLATE!,
+        IS_DEV: process.env.IS_DEV!,
+        TEST_EMAIL: process.env.TEST_EMAIL!,
       },
     });
 
@@ -458,7 +462,7 @@ export class AppStack extends Stack {
           USER_POOL_NAME: process.env.USER_POOL_NAME!,
           THUMBNAIL_QUEUE: thumbnailQueue.queueUrl,
         },
-      }
+      },
     );
 
     //This lambda function should not be used in API gateway - only for integration with Payment processor and admin use
@@ -507,7 +511,7 @@ export class AppStack extends Stack {
           Publishable: "placeholder",
           Secret: "placeholder",
           WebHookSignature: "placeholder",
-        })
+        }),
       ),
     });
 
@@ -638,7 +642,7 @@ export class AppStack extends Stack {
           STRIPE_RETURN_URL: process.env.STRIPE_RETURN_URL!,
           SECRET_NAME: secret.secretName,
         },
-      }
+      },
     );
 
     secret.grantRead(upgradeSubscriptionF);
@@ -666,116 +670,116 @@ export class AppStack extends Stack {
 
     const startThreadIntegration = new HttpLambdaIntegration(
       "startThreadF",
-      startThreadF
+      startThreadF,
     );
 
     const getThreadsIntegration = new HttpLambdaIntegration(
       "getThreadsF",
-      getThreadsF
+      getThreadsF,
     );
 
     const setBookmarkDataIntegration = new HttpLambdaIntegration(
       "setBookmarkDataF",
-      setBookmarkDataF
+      setBookmarkDataF,
     );
 
     const getBookmarkDataIntegration = new HttpLambdaIntegration(
       "getBookmarkDataF",
-      getBookmarkDataF
+      getBookmarkDataF,
     );
 
     const ignoreWebsiteIntegration = new HttpLambdaIntegration(
       "ignoreWebsiteF",
-      ignoreWebsiteF
+      ignoreWebsiteF,
     );
     const isWebsiteIgnoredIntegration = new HttpLambdaIntegration(
       "isWebsiteIgnoredF",
-      isWebsiteIgnoredF
+      isWebsiteIgnoredF,
     );
 
     const inviteUserIntegration = new HttpLambdaIntegration(
       "inviteUserF",
-      inviteUserF
+      inviteUserF,
     );
 
     const acceptOrRejectThreadInvitationIntegration = new HttpLambdaIntegration(
       "acceptOrRejectThreadInvitationF",
-      acceptOrRejectThreadInvitationF
+      acceptOrRejectThreadInvitationF,
     );
 
     const getThreadInvitesIntegration = new HttpLambdaIntegration(
       "getThreadInvites",
-      getThreadInvitesF
+      getThreadInvitesF,
     );
 
     const getInvitedIntegration = new HttpLambdaIntegration(
       "getInvited",
-      getInvitedF
+      getInvitedF,
     );
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
-      visitThreadF
+      visitThreadF,
     );
 
     const getPublicThreadAndStartIfNotExistsIntegration =
       new HttpLambdaIntegration(
         "getPublicThreadAndStartIfNotExistsF",
-        getPublicThreadAndStartIfNotExistsF
+        getPublicThreadAndStartIfNotExistsF,
       );
 
     const verifyUserIntegration = new HttpLambdaIntegration(
       "verifyUserF",
-      verifyUserF
+      verifyUserF,
     );
 
     const uploadBrowserThumbnailIntegration = new HttpLambdaIntegration(
       "uploadBrowserThumbnailF",
-      uploadBrowserThumbnailF
+      uploadBrowserThumbnailF,
     );
 
     const getUserDataIntegration = new HttpLambdaIntegration(
       "getUserDataF",
-      getUserDataF
+      getUserDataF,
     );
 
     const forgetSiteIntegration = new HttpLambdaIntegration(
       "forgetUserSiteF",
-      forgetUserSiteF
+      forgetUserSiteF,
     );
 
     const deleteThreadIntegration = new HttpLambdaIntegration(
       "deleteUserThreadF",
-      deleteUserThreadF
+      deleteUserThreadF,
     );
 
     const getOneThreadIntegration = new HttpLambdaIntegration(
       "getOneThreadF",
-      getOneThreadF
+      getOneThreadF,
     );
 
     const startSubscriptionIntegration = new HttpLambdaIntegration(
       "startSubscription",
-      startSubscriptionF
+      startSubscriptionF,
     );
 
     const stripeWebhookIntegration = new HttpLambdaIntegration(
       "stripeWebhook",
-      stripeWebhookF
+      stripeWebhookF,
     );
 
     const updateSubscriptionIntegration = new HttpLambdaIntegration(
       "updateSubscription",
-      updateSubscriptionF
+      updateSubscriptionF,
     );
 
     const upgradeSubscriptionIntegration = new HttpLambdaIntegration(
       "upgradeSubscription",
-      upgradeSubscriptionF
+      upgradeSubscriptionF,
     );
 
     const changePasswordIntegration = new HttpLambdaIntegration(
-        "changePassword",
-        changePasswordF
+      "changePassword",
+      changePasswordF,
     );
     const httpApi = new HttpApi(this, "HttpApi");
 
@@ -936,7 +940,7 @@ export class AppStack extends Stack {
       methods: [HttpMethod.POST],
       integration: changePasswordIntegration,
       authorizer,
-    })
+    });
 
     // inviteUserF.addToRolePolicy(
     //   new PolicyStatement({
@@ -963,7 +967,7 @@ export class AppStack extends Stack {
           "ses:SendTemplatedEmail",
         ],
         resources: [`*`],
-      })
+      }),
     );
     thumbnailQueue.grantSendMessages(startThreadF);
     thumbnailQueue.grantSendMessages(uploadBrowserThumbnailF);
@@ -982,10 +986,10 @@ export class AppStack extends Stack {
       exportName: "pageArchivalQueueArn",
     });
 
-    new CfnOutput(this,"httpApiId",{
+    new CfnOutput(this, "httpApiId", {
       value: httpApi.apiId,
       description: "HTTPApi apiId",
-      exportName: "httpApiId"
-    })
+      exportName: "httpApiId",
+    });
   }
 }

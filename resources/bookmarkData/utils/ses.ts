@@ -37,6 +37,7 @@ export async function sendInviteToThread(
 }
 
 export async function sendWelcomeEmail(email: string, name: string) {
+  console.log(`Sending welcome email for ${name} to ${email} from ${process.env.EMAIL_FROM} and template name ${process.env.WELCOME_TEMPLATE}`);
   const sendTemplatedEmailCommand = new SendTemplatedEmailCommand({
     Destination: { ToAddresses: [email] },
     Source: process.env.EMAIL_FROM,
