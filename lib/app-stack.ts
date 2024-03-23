@@ -958,17 +958,19 @@ export class AppStack extends Stack {
     //   }),
     // );
 
-    inviteUserF.addToRolePolicy(
-      new PolicyStatement({
-        effect: Effect.ALLOW,
-        actions: [
-          "ses:SendEmail",
-          "ses:SendRawEmail",
-          "ses:SendTemplatedEmail",
-        ],
-        resources: [`*`],
-      }),
-    );
+    const sendMailPolicy= new PolicyStatement({
+      effect: Effect.ALLOW,
+      actions: [
+        "ses:SendEmail",
+        "ses:SendRawEmail",
+        "ses:SendTemplatedEmail",
+      ],
+      resources: [`*`],
+    });
+
+    inviteUserF.addToRolePolicy(sendMailPolicy);
+    verifyUserF.addToRolePolicy(sendMailPolicy);
+
     thumbnailQueue.grantSendMessages(startThreadF);
     thumbnailQueue.grantSendMessages(uploadBrowserThumbnailF);
     pageArchivalQueue.grantSendMessages(startThreadF);
