@@ -301,7 +301,9 @@ export async function getPublicThreadAndStartIfNotExists(
   // we have upon first call to this function to insert an item into table ThreadAccess
   // so next time it will come, and it will come with get list of threads lambda
   // For the public thread the key is always hash(url)+"_public"\
+  console.log(`Starting public thread for user ${user} and ${siteurl}`);
   const threadId=hash(siteurl) + "_public";
+  console.log(`threadid:${threadId}`);
   const data: GetCommandOutput = await ddbDocClient.send(
     new GetCommand({
       TableName: threadTable,
@@ -309,9 +311,11 @@ export async function getPublicThreadAndStartIfNotExists(
     })
   );
   if (data.Item) {
+    console.log(`thread exists, adding a user to a thread ${threadId}`);
     await addUserToAThread(user, threadId);
     return data.Item.threadInfo;
   }
+  console.log(`Thread not exists, ${user}.. ${threadId}`);
   return await startPublicThread(user,siteurl, pageTitle);
 }
 
