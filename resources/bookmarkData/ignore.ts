@@ -140,6 +140,10 @@ export const getIgnoredComments = async (
   user: string,
   threadId: string
 ): Promise<string[]> => {
+  //TODO this is happeining on every comment read, instead we should put additional attribute
+  //in the comment itself(ignored), and then if its set we may read  this, or just
+  //s3 write is strongly consistent, so we may just write a function that updates one attribute in s3
+  // or the update of bucket operation goes to the sqs ordered queue
   const data = await ddbDocClient.send(
     new GetCommand({
       TableName: ignoreCommentsTable,
@@ -153,6 +157,7 @@ export const getIgnoredComments = async (
 };
 
 export const getIgnoredUsers = async (user: string): Promise<string[]> => {
+  // TODO this is happening on every comment read, better to move this to front
   const data = await ddbDocClient.send(
     new GetCommand({
       TableName: ignoreUsersTable,

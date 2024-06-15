@@ -18,7 +18,7 @@ import { hasAccessToThread } from "./threadInfo";
 const s3 = new S3Client({ region: "us-east-1" });
 
 async function getStringFromResponse(
-  response: GetObjectCommandOutput
+  response: GetObjectCommandOutput,
 ): Promise<string | undefined> {
   return response.Body?.transformToString();
 }
@@ -26,7 +26,7 @@ async function getStringFromResponse(
 async function getRelevantCommments(
   user: string,
   threadId: string,
-  comments: Comment[]
+  comments: Comment[],
 ): Promise<Comment[]> {
   let ret: Comment[] = [];
 
@@ -47,7 +47,7 @@ async function getRelevantCommments(
 export const getComments = async (
   Bucket: string,
   threadId: string,
-  user: string
+  user: string,
 ): Promise<Comment[]> => {
   if (!(await hasAccessToThread(user, threadId))) {
     throw new Error("Access denied");
@@ -77,6 +77,9 @@ export const getComments = async (
     const s3Object: GetObjectCommandOutput = await s3.send(getObjectCommand);
     let commentString = await getStringFromResponse(s3Object);
     let comment: Comment = commentString ? JSON.parse(commentString) : "";
+    if (comment.status === "deleted") {
+      continue;
+    }
     ret = [...ret, comment];
   }
 
@@ -86,7 +89,7 @@ export const getComments = async (
 export async function updateComment(
   c: Comment,
   Bucket: string,
-  Key: string
+  Key: string,
 ): Promise<AWSJsonResponse> {
   const uploadParams = {
     Bucket,
@@ -114,7 +117,7 @@ export async function ignoreCommentForUser(user: string, c: Comment) {
 export async function setPendingComment(
   c: Comment,
   Bucket: string,
-  Key: string
+  Key: string,
 ): Promise<AWSJsonResponse> {
   c.status = "posted";
   return await updateComment(c, Bucket, Key);
