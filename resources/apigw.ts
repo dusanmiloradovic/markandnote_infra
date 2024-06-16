@@ -23,20 +23,20 @@ import { ignoreWebsite, isWebsiteIgnored } from "./bookmarkData/ignore";
 import {
   deleteThread,
   forgetSite,
-  getListOfThreadsForUser,
   getListOfThreads,
+  getListOfThreadsForUser,
+  getOneThreadInfo,
   getPublicThreadAndStartIfNotExists,
   hasAccessToThread,
   startPrivateThread,
   startPublicThread,
   ThreadInfo,
   visitThread,
-  getOneThreadInfo,
 } from "./bookmarkData/comments/threadInfo";
 import {
   acceptOrRejectInvite,
   getAllInvites,
-  getInvitedUsers,
+  getInvitedUsers, getUserContacts,
   inviteToAThread,
 } from "./bookmarkData/invite";
 import { checkIfUserInDb, getUserDbData } from "./userCheck";
@@ -383,6 +383,17 @@ export const getInvited = async (
   return {
     statusCode: 200,
     body: JSON.stringify(invitedUsers),
+  };
+};
+
+export const getContacts = async (
+  event: APIGatewayProxyEventV2WithJWTAuthorizer,
+): Promise<APIGatewayProxyResultV2> => {
+  const user = getUserFromApiEvent(event);
+  const contacts = await getUserContacts(user);
+  return {
+    statusCode: 200,
+    body: JSON.stringify(contacts),
   };
 };
 

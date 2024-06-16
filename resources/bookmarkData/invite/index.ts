@@ -4,6 +4,7 @@ import {
 } from "../userDetails";
 import {
   addUserToAThread,
+  Contact,
   getThreadInfoRecord,
   hasAccessToThread,
   isOwner,
@@ -32,7 +33,7 @@ export async function inviteToAThread(
   threadId: string,
   messageFromInviter?: string,
   email?: string,
-  invitedUser?: string //It neither email nor invitedUser is sent we don't send the email, just create the link
+  invitedUser?: string, //It neither email nor invitedUser is sent we don't send the email, just create the link
 ) {
   if (!threadId.endsWith("_public")) {
     const dbUser = await getUserDbData(user, userEmail);
@@ -60,7 +61,7 @@ export async function inviteToAThread(
       _email,
       url,
       messageFromInviter ?? "",
-      displayName
+      displayName,
     );
   }
   return retUserId;
@@ -70,7 +71,7 @@ export async function insertInvite(
   user: string,
   url: string,
   threadId: string,
-  _invitedUser?: string // in case this is empty we need a temporary user id
+  _invitedUser?: string, // in case this is empty we need a temporary user id
 ): Promise<string> {
   // This function is not sending the email
   // It is not creating the link either.
@@ -130,9 +131,9 @@ export async function acceptOrRejectInvite(
   user: string,
   invitedUser: string, //if we didn't know the user id (or it didn't exist at the time of the sending), this will be a temporary user id
   threadId: string,
-  accept: boolean
+  accept: boolean,
 ) {
-  const pk = invitedUser?`I_${invitedUser}`:`I_${user}`;
+  const pk = invitedUser ? `I_${invitedUser}` : `I_${user}`;
   const sk = `T_${threadId}`;
   const updateCommandInput: UpdateCommandInput = {
     Key: { pk, sk },
@@ -143,20 +144,20 @@ export async function acceptOrRejectInvite(
       ":accept": accept,
       ":acceptUser": user,
       ":declined": !accept,
-      ":pk":pk,
-      ":sk":sk,
+      ":pk": pk,
+      ":sk": sk,
     },
-    ConditionExpression: "pk=:pk and sk=:sk"//so if the user wasn't invited this will fail
+    ConditionExpression: "pk=:pk and sk=:sk", //so if the user wasn't invited this will fail
   };
   await ddbDocClient.send(new UpdateCommand(updateCommandInput));
 
-  if (accept){
+  if (accept) {
     await addUserToAThread(user, threadId);
   }
 }
 
 export async function getAllInvites(
-  user: string
+  user: string,
 ): Promise<ThreadInfoDisplayWithAccept[]> {
   //find all the threads user has been invited to
   //The temporary user can also be passed (in case we send the invite link manually)
@@ -177,7 +178,7 @@ export async function getAllInvites(
         "#declined": "declined",
       },
       ScanIndexForward: false,
-    })
+    }),
   );
   if (!result?.Items || result.Items?.length === 0) {
     return [];
@@ -185,23 +186,21 @@ export async function getAllInvites(
   return await Promise.all(
     result.Items.map(async (r) => {
       const invitedUserDisplayName = await getDisplayNameFromUserId(
-        r.invitedUser
+        r.invitedUser,
       );
-      const inviterDisplayName = await getDisplayNameFromUserId(
-          r.inviter
-      );
+      const inviterDisplayName = await getDisplayNameFromUserId(r.inviter);
       return {
         ...(r as ThreadInfoDisplayWithAccept),
         invitedUserDisplayName,
         inviterDisplayName,
         thumbnailKey: `thumbnails/${r.thumbnailKey}.jpg`,
       };
-    })
+    }),
   );
 }
 
 export async function getInvitedUsers(
-  user: string
+  user: string,
 ): Promise<ThreadInfoDisplayWithAccept[]> {
   //this is for the inviter to see the status of his invites
   const queryCommand: QueryCommand = new QueryCommand({
@@ -219,17 +218,44 @@ export async function getInvitedUsers(
   return await Promise.all(
     result.Items.map(async (r) => {
       const invitedUserDisplayName = await getDisplayNameFromUserId(
-        r.invitedUser
+        r.invitedUser,
       );
-      const inviterDisplayName = await getDisplayNameFromUserId(
-          r.inviter
-      );
+      const inviterDisplayName = await getDisplayNameFromUserId(r.inviter);
       return {
         ...(r as ThreadInfoDisplayWithAccept),
         invitedUserDisplayName,
         inviterDisplayName,
         thumbnailKey: `thumbnails/${r.thumbnailKey}.jpg`,
       };
-    })
+    }),
+  );
+}
+
+export async function getUserContacts(user: string): Promise<Contact[]> {
+  const queryCommand: QueryCommand = new QueryCommand({
+    TableName: threadTable,
+    IndexName: "Inviters",
+    KeyConditionExpression: "#inviter = :inviter",
+    FilterExpression: "#accepted=:accepted",
+    ExpressionAttributeValues: { ":inviter": user, ":accepted": true },
+    ExpressionAttributeNames: {
+      "#inviter": "inviter",
+      "#accepted": "accepted",
+    },
+    ScanIndexForward: false, //the newest itmes come first
+  });
+  const result = await ddbDocClient.send(queryCommand);
+  if (!result?.Items) {
+    return [];
+  }
+  return await Promise.all(
+    result.Items.map(async (r) => {
+      const displayName = await getDisplayNameFromUserId(r.invitedUser);
+      return {
+        user: r.invitedUser,
+        displayName,
+        connectedOn: r.actionDate,
+      };
+    }),
   );
 }

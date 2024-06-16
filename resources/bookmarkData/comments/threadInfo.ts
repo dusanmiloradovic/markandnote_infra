@@ -98,6 +98,12 @@ export type ThreadInfoDisplayWithAccept = ThreadInfoDisplay & {
   declined?: boolean;
 };
 
+export interface Contact{
+  user: string;
+  displayName: string;
+  connectedOn: ISODateTime;
+}
+
 export async function startPublicThread(
   user: string,
   siteurl: string,

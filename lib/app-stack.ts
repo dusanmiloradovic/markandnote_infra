@@ -381,6 +381,25 @@ export class AppStack extends Stack {
     userDataTable.grantReadData(getInvitedF);
     threadTable.grantReadData(getInvitedF);
 
+    const getContactsF = new NodejsFunction(this, "getContacts", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_18_X,
+      handler: "getContacts",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        THREAD_TABLE: threadTable.tableName,
+        USER_DATA_TABLE: userDataTable.tableName,
+      },
+    });
+
+    userDataTable.grantReadData(getContactsF);
+    threadTable.grantReadData(getContactsF);
+
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
@@ -716,6 +735,12 @@ export class AppStack extends Stack {
       "getInvited",
       getInvitedF,
     );
+
+    const getContactsIntegration = new HttpLambdaIntegration(
+      "getContacts",
+      getContactsF,
+    );
+
     const visitThreadIntegration = new HttpLambdaIntegration(
       "visitThreadF",
       visitThreadF,
@@ -861,6 +886,13 @@ export class AppStack extends Stack {
     });
 
     httpApi.addRoutes({
+      path: "/api/get-contacts",
+      methods: [HttpMethod.GET],
+      integration: getContactsIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
       path: "/api/visit-thread",
       methods: [HttpMethod.POST],
       integration: visitThreadIntegration,
@@ -958,13 +990,9 @@ export class AppStack extends Stack {
     //   }),
     // );
 
-    const sendMailPolicy= new PolicyStatement({
+    const sendMailPolicy = new PolicyStatement({
       effect: Effect.ALLOW,
-      actions: [
-        "ses:SendEmail",
-        "ses:SendRawEmail",
-        "ses:SendTemplatedEmail",
-      ],
+      actions: ["ses:SendEmail", "ses:SendRawEmail", "ses:SendTemplatedEmail"],
       resources: [`*`],
     });
 
