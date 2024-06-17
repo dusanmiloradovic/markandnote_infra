@@ -147,12 +147,38 @@ export async function acceptOrRejectInvite(
       ":pk": pk,
       ":sk": sk,
     },
+    ReturnValues: "ALL_NEW",
     ConditionExpression: "pk=:pk and sk=:sk", //so if the user wasn't invited this will fail
   };
-  await ddbDocClient.send(new UpdateCommand(updateCommandInput));
+  const rez = await ddbDocClient.send(new UpdateCommand(updateCommandInput));
+  const inviter = rez.Attributes?.inviter as string;
 
   if (accept) {
+    console.log(`Accepted, inviter=${inviter}, user=${user}`);
     await addUserToAThread(user, threadId);
+    if (inviter){
+      const displayName = await getDisplayNameFromUserId(user);
+        const pk=`C_${inviter}`;
+        const sk = user;
+        const record: Record<string,any> = {
+          displayName,
+          actionDate:  new Date().getTime(),
+        }
+        const putCommandInput: PutCommandInput = {
+          TableName: threadTable,
+          Item: {pk,sk,...record},
+          ConditionExpression: "attribute_not_exists(pk)",
+        }
+        try{
+          await ddbDocClient.send(new PutCommand(putCommandInput));
+        }catch(error:any){
+          if (error.name === "ConditionalCheckFailedException") {
+            console.log("Condition check failed: contact already exists.");
+          }else{
+            throw error;
+          }
+        }
+    }
   }
 }
 
@@ -234,15 +260,8 @@ export async function getInvitedUsers(
 export async function getUserContacts(user: string): Promise<Contact[]> {
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadTable,
-    IndexName: "Inviters",
-    KeyConditionExpression: "#inviter = :inviter",
-    FilterExpression: "#accepted=:accepted",
-    ExpressionAttributeValues: { ":inviter": user, ":accepted": true },
-    ExpressionAttributeNames: {
-      "#inviter": "inviter",
-      "#accepted": "accepted",
-    },
-    ScanIndexForward: false, //the newest itmes come first
+    KeyConditionExpression: "pk = :pk",
+    ExpressionAttributeValues: { ":pk": `C_${user}`,},
   });
   const result = await ddbDocClient.send(queryCommand);
   if (!result?.Items) {
@@ -250,10 +269,9 @@ export async function getUserContacts(user: string): Promise<Contact[]> {
   }
   return await Promise.all(
     result.Items.map(async (r) => {
-      const displayName = await getDisplayNameFromUserId(r.invitedUser);
       return {
-        user: r.invitedUser,
-        displayName,
+        user: r.sk,
+        displayName: r.displayName,
         connectedOn: r.actionDate,
       };
     }),
