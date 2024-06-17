@@ -338,10 +338,12 @@ export class AppStack extends Stack {
         },
         environment: {
           THREAD_TABLE: threadTable.tableName,
+          USER_DATA_TABLE: userDataTable.tableName,
         },
       },
     );
     threadTable.grantReadWriteData(acceptOrRejectThreadInvitationF);
+    userDataTable.grantReadData(acceptOrRejectThreadInvitationF);
 
     const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
       memorySize: 1024,
