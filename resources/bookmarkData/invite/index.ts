@@ -46,6 +46,7 @@ export async function inviteToAThread(
   let _email: string | undefined;
   let _invitedUser: string | undefined;
   if (invitedUser) {
+    console.log("Trying to get the email of the invitedUser");
     //we know the user id (got it from the lookup) of the user we already sent the link to
     _email = await getEmailFromUserDataTable(invitedUser);
     _invitedUser = invitedUser;
@@ -57,12 +58,18 @@ export async function inviteToAThread(
   console.log(`Display name of the sender ${displayName}`);
   const retUserId = await insertInvite(user, url, threadId, _invitedUser);
   if (_email) {
-    await sendInviteToThread(
-      _email,
-      url,
-      messageFromInviter ?? "",
-      displayName,
-    );
+    try {
+      await sendInviteToThread(
+        _email,
+        url,
+        messageFromInviter ?? "",
+        displayName,
+      );
+    } catch (err: any) {
+      throw new Error(err.message, {
+        cause: { code: "EMAIL", message: "Couldn't send email" },
+      });
+    }
   }
   return retUserId;
 }
@@ -84,6 +91,9 @@ export async function insertInvite(
   // once the user clicks on the link, the website will ask him to login or register, and then the
   // invite will be inserted in the database
   // in case 3 we will create the temporary user id and insert to thread access table
+  console.log(
+    `Inserting invite for user=${user}, invitedUser=${_invitedUser}, threadId=${threadId}`,
+  );
   const hasAccessToAThread = await hasAccessToThread(user, threadId);
   if (!hasAccessToAThread) {
     throw Error("You don't have access to this conversation");
@@ -98,7 +108,7 @@ export async function insertInvite(
     throw new Error(`No thread with id ${threadId}`);
   }
   const invitedUser = _invitedUser ?? `temp_${randomUUID()}`;
-
+  console.log(`Insert invite for the invited user ${invitedUser}`);
   const threadDisplayDataWithAccept: ThreadInfoDisplayWithAccept = {
     actionDate: new Date().getTime(),
     isOwner: owner,
@@ -119,6 +129,7 @@ export async function insertInvite(
   };
 
   await ddbDocClient.send(new PutCommand(putCommandInput));
+  console.log("Put command invite user finished");
   // For private threads we don't want anyone that doesn't have access look at the date
   // Therefore, when we invite someone WITHOUT the real user id
   // we will create the temporary user id, and that temporary user id will be a part of the link
@@ -156,28 +167,28 @@ export async function acceptOrRejectInvite(
   if (accept) {
     console.log(`Accepted, inviter=${inviter}, user=${user}`);
     await addUserToAThread(user, threadId);
-    if (inviter){
+    if (inviter) {
       const displayName = await getDisplayNameFromUserId(user);
-        const pk=`C_${inviter}`;
-        const sk = user;
-        const record: Record<string,any> = {
-          displayName,
-          actionDate:  new Date().getTime(),
+      const pk = `C_${inviter}`;
+      const sk = user;
+      const record: Record<string, any> = {
+        displayName,
+        actionDate: new Date().getTime(),
+      };
+      const putCommandInput: PutCommandInput = {
+        TableName: threadTable,
+        Item: { pk, sk, ...record },
+        ConditionExpression: "attribute_not_exists(pk)",
+      };
+      try {
+        await ddbDocClient.send(new PutCommand(putCommandInput));
+      } catch (error: any) {
+        if (error.name === "ConditionalCheckFailedException") {
+          console.log("Condition check failed: contact already exists.");
+        } else {
+          throw error;
         }
-        const putCommandInput: PutCommandInput = {
-          TableName: threadTable,
-          Item: {pk,sk,...record},
-          ConditionExpression: "attribute_not_exists(pk)",
-        }
-        try{
-          await ddbDocClient.send(new PutCommand(putCommandInput));
-        }catch(error:any){
-          if (error.name === "ConditionalCheckFailedException") {
-            console.log("Condition check failed: contact already exists.");
-          }else{
-            throw error;
-          }
-        }
+      }
     }
   }
 }
@@ -261,7 +272,7 @@ export async function getUserContacts(user: string): Promise<Contact[]> {
   const queryCommand: QueryCommand = new QueryCommand({
     TableName: threadTable,
     KeyConditionExpression: "pk = :pk",
-    ExpressionAttributeValues: { ":pk": `C_${user}`,},
+    ExpressionAttributeValues: { ":pk": `C_${user}` },
   });
   const result = await ddbDocClient.send(queryCommand);
   if (!result?.Items) {

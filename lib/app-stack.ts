@@ -317,6 +317,7 @@ export class AppStack extends Stack {
         USER_DATA_TABLE: userDataTable.tableName,
         USER_POOL_ID: process.env.USER_POOL_ID!,
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
+        EMAIL_FROM: process.env.EMAIL_FROM!,
       },
     });
     threadTable.grantReadWriteData(inviteUserF);
@@ -685,7 +686,7 @@ export class AppStack extends Stack {
         USER_POOL_NAME: process.env.USER_POOL_NAME!,
       },
     });
-    inviteUserF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+    changePasswordF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
     // TODO stripe lambda f grant read
 

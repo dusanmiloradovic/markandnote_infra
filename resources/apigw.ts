@@ -341,7 +341,8 @@ export const inviteUserToAThread = async (
       body: JSON.stringify(userId),
     };
   } catch (e: any) {
-    return { body: JSON.stringify({ message: e.message }), statusCode: 500 };
+    console.error(e);
+    return { body: JSON.stringify({ message: e.message, cause: e.cause }), statusCode: 500 };
   }
 };
 
