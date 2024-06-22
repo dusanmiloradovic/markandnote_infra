@@ -40,7 +40,9 @@ export async function inviteToAThread(
     const tier = dbUser?.usertype;
     if (tier === "freeTier" || tier === "tier1") {
       //Tier1 - has the private threads only for himself
-      throw new Error("You don't have permissions to share private threads");
+      throw new Error("You don't have permissions to share private threads",{
+        cause: { code: "NO_PRIVATE_SHARE", message: "You don't have permissions to share private threads" },
+      });
     }
   }
   let _email: string | undefined;
@@ -96,12 +98,16 @@ export async function insertInvite(
   );
   const hasAccessToAThread = await hasAccessToThread(user, threadId);
   if (!hasAccessToAThread) {
-    throw Error("You don't have access to this conversation");
+    throw Error("You don't have access to this conversation",{
+      cause: { code: "NO_ACCESS", message: "You don't have access to this conversation" },
+    });
   }
   const owner = await isOwner(user, threadId);
   if (!threadId.endsWith("_public") && !owner) {
     //TODO maybe permit inviting?
-    throw Error("You are not the owner of the thread");
+    throw Error("You are not the owner of the thread",{
+      cause: { code: "NO_OWNER", message: "Only owner can share private conversation" },
+    });
   }
   const threadInfo = await getThreadInfoRecord(threadId);
   if (!threadInfo) {
@@ -134,7 +140,7 @@ export async function insertInvite(
   // Therefore, when we invite someone WITHOUT the real user id
   // we will create the temporary user id, and that temporary user id will be a part of the link
   // after some time the temporary user id will expire, and will be removed from the thread access table
-  await addUserToAThread(invitedUser, threadId);
+  //await addUserToAThread(invitedUser, threadId);
   return invitedUser;
 }
 
