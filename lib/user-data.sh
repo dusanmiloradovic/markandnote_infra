@@ -10,16 +10,16 @@ cat > /tmp/installScript2.sh << EOF
 # START
 rm -rf *
 echo "Setting up NodeJS Environment"
-curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+curl https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 . ~/.bashrc
 # Install nvm
-nvm install 18
-nvm use 18
+nvm install 22
+nvm use 22
 
 npm install -g yarn
 
 cd ~
-echo "why" > qw1457.txt
+echo "why" > qw1458.txt
 
 ssh-keyscan -t rsa gitlab.com >> ~/.ssh/known_hosts
 

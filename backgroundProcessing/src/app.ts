@@ -4,12 +4,11 @@ dotenv.config();
 import express from "express";
 import {
   receiveAndProcessArchivePageMessage,
-  receiveAndProcessThumbnailBrowserMessage
+  receiveAndProcessThumbnailBrowserMessage,
 } from "./sqs-reveivers";
 
 const app = express();
 const port = 3000;
-
 
 app.get("/", (req, res) => {
   const { url } = req.query;
@@ -27,7 +26,7 @@ app.get("/", (req, res) => {
   //     console.log(error);
   //     res.send("Nay");
   //   });
-    res.send("OK");
+  res.send("OK");
 });
 
 app.listen(port, () => {
@@ -44,7 +43,9 @@ setInterval(() => {
   receiveAndProcessArchivePageMessage()
     .then(() => {})
     .catch((err) => {
-      console.log("Error while receiving the archive page message from the queue");
+      console.log(
+        "Error while receiving the archive page message from the queue",
+      );
       console.log(err);
     });
-},1000);
+}, 1000);

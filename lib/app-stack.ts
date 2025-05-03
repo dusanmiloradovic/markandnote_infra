@@ -155,7 +155,7 @@ export class AppStack extends Stack {
     const setBookmarkDataF = new NodejsFunction(this, "SetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "setCommentsHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -178,7 +178,7 @@ export class AppStack extends Stack {
     const getBookmarkDataF = new NodejsFunction(this, "GetBookmarkData", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getCommentsHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -201,7 +201,7 @@ export class AppStack extends Stack {
     const ignoreWebsiteF = new NodejsFunction(this, "IgnoreWebsite", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "ignoreWebSiteHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -217,7 +217,7 @@ export class AppStack extends Stack {
     const isWebsiteIgnoredF = new NodejsFunction(this, "IsWebsiteIgnored", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "isWebSiteIgnoredHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -234,7 +234,7 @@ export class AppStack extends Stack {
     const startThreadF = new NodejsFunction(this, "StartThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "startThreadHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -257,7 +257,7 @@ export class AppStack extends Stack {
     const getThreadsF = new NodejsFunction(this, "GetThreads", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getThreadsHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -281,7 +281,7 @@ export class AppStack extends Stack {
       {
         memorySize: 1024,
         timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_18_X,
+        runtime: lambda.Runtime.NODEJS_22_X,
         handler: "getPublicThreadAndStartIfNotExistsHandler",
         entry: path.join(__dirname, `/../resources/apigw.ts`),
         bundling: {
@@ -305,7 +305,7 @@ export class AppStack extends Stack {
     const inviteUserF = new NodejsFunction(this, "inviteUserToAThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "inviteUserToAThread",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -330,7 +330,7 @@ export class AppStack extends Stack {
       {
         memorySize: 1024,
         timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_18_X,
+        runtime: lambda.Runtime.NODEJS_22_X,
         handler: "acceptOrRejectThreadInvitation",
         entry: path.join(__dirname, `/../resources/apigw.ts`),
         bundling: {
@@ -349,7 +349,7 @@ export class AppStack extends Stack {
     const getThreadInvitesF = new NodejsFunction(this, "getThreadInvites", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getThreadInvites",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -368,7 +368,7 @@ export class AppStack extends Stack {
     const getInvitedF = new NodejsFunction(this, "getInvited", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getInvited",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -387,7 +387,7 @@ export class AppStack extends Stack {
     const getContactsF = new NodejsFunction(this, "getContacts", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getContacts",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -406,7 +406,7 @@ export class AppStack extends Stack {
     const visitThreadF = new NodejsFunction(this, "visitThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "visitThreadHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -425,7 +425,7 @@ export class AppStack extends Stack {
     const getOneThreadF = new NodejsFunction(this, "getOneThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getThreadInfo",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -444,7 +444,7 @@ export class AppStack extends Stack {
     const verifyUserF = new NodejsFunction(this, "verifyUser", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "verifyUser",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -471,7 +471,7 @@ export class AppStack extends Stack {
       {
         memorySize: 1024,
         timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_18_X,
+        runtime: lambda.Runtime.NODEJS_22_X,
         handler: "uploadBrowserThumbnail",
         entry: path.join(__dirname, `/../resources/apigw.ts`),
         bundling: {
@@ -491,7 +491,7 @@ export class AppStack extends Stack {
     const assignTierFunctionF = new NodejsFunction(this, "assignTier", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "assignTier",
       entry: path.join(__dirname, `/../resources/userCheck/index.ts`),
       bundling: {
@@ -510,7 +510,7 @@ export class AppStack extends Stack {
     const getUserDataF = new NodejsFunction(this, "getUserTier", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "getUserData",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -540,7 +540,7 @@ export class AppStack extends Stack {
     const deleteUserThreadF = new NodejsFunction(this, "DeleteThread", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "deleteUserThreadHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -559,7 +559,7 @@ export class AppStack extends Stack {
     const forgetUserSiteF = new NodejsFunction(this, "ForgetSite", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "forgetUserSiteHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -578,7 +578,7 @@ export class AppStack extends Stack {
     const startSubscriptionF = new NodejsFunction(this, "StartSubscription", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "startStripeSubscriptionSession",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -602,7 +602,7 @@ export class AppStack extends Stack {
     const stripeWebhookF = new NodejsFunction(this, "StripeWebhook", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "stripeWebHookHandler",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -624,7 +624,7 @@ export class AppStack extends Stack {
     const updateSubscriptionF = new NodejsFunction(this, "UpdateSubscription", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "updateStripeSubscription",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
@@ -650,7 +650,7 @@ export class AppStack extends Stack {
       {
         memorySize: 1024,
         timeout: Duration.seconds(5),
-        runtime: lambda.Runtime.NODEJS_18_X,
+        runtime: lambda.Runtime.NODEJS_22_X,
         handler: "upgradeSubscription",
         entry: path.join(__dirname, `/../resources/apigw.ts`),
         bundling: {
@@ -674,7 +674,7 @@ export class AppStack extends Stack {
     const changePasswordF = new NodejsFunction(this, "changePassword", {
       memorySize: 1024,
       timeout: Duration.seconds(5),
-      runtime: lambda.Runtime.NODEJS_18_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
       handler: "changePassword",
       entry: path.join(__dirname, `/../resources/apigw.ts`),
       bundling: {
