@@ -19,7 +19,7 @@ nvm use 22
 npm install -g yarn
 
 cd ~
-echo "why" > qw1461.txt
+echo "why" > qw1462.txt
 
 ssh-keyscan -t rsa gitlab.com >> ~/.ssh/known_hosts
 
