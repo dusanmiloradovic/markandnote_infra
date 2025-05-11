@@ -20,7 +20,15 @@ function getPromotion(user: DbUser): DbUser {
   // every newly created user will get 30 days of the tier2 trial
   // this will go to the separate service later, this is the simplest version
   let d = new Date();
-  d.setDate(d.getDate() + 30);
+  const promotionEndDateStr = process.env.PROMOTION_FINISHES_ON;
+  let promotionDays = 30;
+  if (promotionEndDateStr){
+    const promotionEndDate = new Date(promotionEndDateStr);
+    if (promotionEndDate > d){
+      promotionDays = 7000; //forever licenses
+    }
+  }
+  d.setDate(d.getDate() + promotionDays);
   return {
     ...user,
     usertype: "tier2",

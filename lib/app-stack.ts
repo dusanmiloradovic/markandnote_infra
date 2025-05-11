@@ -455,6 +455,7 @@ export class AppStack extends Stack {
         WELCOME_TEMPLATE: process.env.WELCOME_TEMPLATE!,
         IS_DEV: process.env.IS_DEV!,
         TEST_EMAIL: process.env.TEST_EMAIL!,
+        PROMOTION_FINISHES_ON: process.env.PROMOTION_FINISHES_ON!,
       },
     });
 
