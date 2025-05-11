@@ -13,18 +13,14 @@ import {
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { IBucket } from "aws-cdk-lib/aws-s3/lib/bucket";
-import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
-import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
+import { HttpApi, HttpMethod} from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
+import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
-import { HttpUserPoolAuthorizer } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
 
 import * as path from "path";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { changePassword, updateStripeSubscription } from "../resources/apigw";
 import { BillingMode } from "aws-cdk-lib/aws-dynamodb";
-
-const accountId = process.env.ACCOUNT_ID;
-const emailIdentity = process.env.EMAIL_IDENTITY;
 
 export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
