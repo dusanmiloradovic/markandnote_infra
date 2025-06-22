@@ -233,6 +233,7 @@ export async function getListOfThreads(
     siteurl: string,
     _next?: Record<string, any>,
 ): Promise<ListOfThreadsResponse> {
+    // This is called from extension, just in case we have the cursor here, most probably we should limit the number of threads for one site
     console.log(
         `Getting the list of allowed threads for the user ${user} and ${siteurl}`
     );
