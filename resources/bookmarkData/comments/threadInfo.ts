@@ -91,6 +91,10 @@ export interface ThreadInfoDisplay {
     isOwner: boolean;
 }
 
+type ThreadInfoDisplayWithSearch = ThreadInfoDisplay & {
+    search: string;
+}
+
 export type ThreadInfoDisplayWithAccept = ThreadInfoDisplay & {
     invitedUser?: string;
     invitedUserDisplayName?: string;
@@ -185,13 +189,14 @@ export async function addUserToAThread(
         return;
     }
 
-    const threadDisplayData: ThreadInfoDisplay = {
+    const threadDisplayData: ThreadInfoDisplayWithSearch = {
         actionDate: new Date().getTime(),
         isOwner: threadInfo.owner === user,
         pageTitle: threadInfo.pageTitle,
         threadName: threadInfo.threadName,
         thumbnailKey: md5(threadInfo.siteurl),
         threadId,
+        search: threadInfo.threadName + " " + threadInfo.pageTitle,
     };
     const pk = `U_${user}`;
     const sk = `T_${threadId}`;
