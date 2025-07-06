@@ -5,7 +5,7 @@ import {
     GetCommandInput,
     GetCommandOutput,
     PutCommand,
-    QueryCommand,
+    QueryCommand, QueryCommandInput,
     QueryCommandOutput,
     UpdateCommand,
     UpdateCommandInput,
@@ -50,6 +50,10 @@ async function putThreadInfo(
     user: string,
     threadInfo: ThreadInfo
 ) {
+    const threadInfoWithSearch: ThreadInfoWithSearch = {
+        ...threadInfo,
+        search: threadInfo.threadName ? threadInfo.threadName.toLowerCase() : "" + " " + threadInfo.pageTitle.toLowerCase(),
+    };
     await ddbDocClient.send(
         new PutCommand({
             TableName: threadTable,
@@ -57,7 +61,7 @@ async function putThreadInfo(
                 pk: `T_${threadId}`,
                 sk: `T_${threadId}`,
 
-                threadInfo,
+                threadInfoWithSearch,
             },
             ConditionExpression: "attribute_not_exists(pk)"
         })
@@ -78,6 +82,10 @@ export interface ThreadInfo {
     threadId: string;
     pageTitle: string;
     thumbnailKey?: string;
+}
+
+interface ThreadInfoWithSearch extends ThreadInfo {
+    search: string;
 }
 
 // we will store this data in thread access table
@@ -282,16 +290,25 @@ interface ListOfThreadsResponse {
     next?: Record<string, any>;
 }
 
+export interface ListOfThreadsParams {
+    user: string;
+    query?: string;
+    next?: Record<string, any>;
+}
+
 export async function getListOfThreadsForUser(
-    user: string,
-    _next?: Record<string, any>
+    {
+        user,
+        query,
+        next
+    }: ListOfThreadsParams
 ): Promise<ListOfThreadsResponse> {
     // the difference from the previous function is that this one may be called infrequently and cached in the browser
     // when the user navigates any site it will check the local cache, and if there is access to the site,
     // the content will be loaded (comments and highlights)
 
     console.log(`Getting the list of allowed threads for the user ${user}`);
-    const queryCommand: QueryCommand = new QueryCommand({
+    let queryCommandInput: QueryCommandInput = {
         TableName: threadTable,
         IndexName: "ThreadSorted",
         KeyConditionExpression: "#pk = :pk",
@@ -299,15 +316,28 @@ export async function getListOfThreadsForUser(
         ExpressionAttributeNames: {"#pk": "pk"},
         ScanIndexForward: false, //the newest items come first
         Limit: PAGE_SIZE,
-        ExclusiveStartKey: _next,
-
-    });
+        ExclusiveStartKey: next,
+    };
+    if (query) {
+        // I have to store the search field separately, because no-one is going to case case-sensitive search
+        // TODO see how to replace in search (for european languages) the
+        queryCommandInput = {
+            ...queryCommandInput,
+            FilterExpression: "contains(#querycol,:query)",
+            ExpressionAttributeValues: {
+                ...queryCommandInput.ExpressionAttributeValues,
+                ":query": query.toLowerCase(),
+            },
+            ExpressionAttributeNames: {...queryCommandInput.ExpressionAttributeNames, "#querycol": "search"}
+        }
+    }
+    const queryCommand: QueryCommand = new QueryCommand(queryCommandInput);
     let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
     if (!output.Items || output.Items.length === 0) {
         return {threads: [], next: undefined};
     }
     console.log(`Got the list of allowed threads ${output.Items.length}`);
-    const next = output.LastEvaluatedKey;
+    const _next = output.LastEvaluatedKey;
     const threads = output.Items.map((item) => {
         return {
             threadId: item.threadId,
@@ -318,7 +348,7 @@ export async function getListOfThreadsForUser(
             pageTitle: item.pageTitle,
         };
     });
-    return {next, threads};
+    return {next: _next, threads};
 }
 
 export async function getPublicThreadAndStartIfNotExists(

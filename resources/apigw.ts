@@ -262,7 +262,7 @@ export const getThreadsHandler = async (
 
   const result = url
     ? await getListOfThreads(user, url)
-    : await getListOfThreadsForUser(user,  nextToken);
+    : await getListOfThreadsForUser({user, next: nextToken});
 
   return {
     body: JSON.stringify(result),
