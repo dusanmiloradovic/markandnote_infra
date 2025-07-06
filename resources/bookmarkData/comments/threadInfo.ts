@@ -51,18 +51,14 @@ async function putThreadInfo(
     user: string,
     threadInfo: ThreadInfo
 ) {
-    const threadInfoWithSearch: ThreadInfoWithSearch = {
-        ...threadInfo,
-        search: removeAccents(threadInfo.threadName ? threadInfo.threadName.toLowerCase() : "" + " " + threadInfo.pageTitle.toLowerCase()),
-    };
+
     await ddbDocClient.send(
         new PutCommand({
             TableName: threadTable,
             Item: {
                 pk: `T_${threadId}`,
                 sk: `T_${threadId}`,
-
-                threadInfoWithSearch,
+                ...threadInfo,
             },
             ConditionExpression: "attribute_not_exists(pk)"
         })
@@ -83,10 +79,6 @@ export interface ThreadInfo {
     threadId: string;
     pageTitle: string;
     thumbnailKey?: string;
-}
-
-interface ThreadInfoWithSearch extends ThreadInfo {
-    search: string;
 }
 
 // we will store this data in thread access table
@@ -205,7 +197,7 @@ export async function addUserToAThread(
         threadName: threadInfo.threadName,
         thumbnailKey: md5(threadInfo.siteurl),
         threadId,
-        search: threadInfo.threadName + " " + threadInfo.pageTitle,
+        search: removeAccents(threadInfo.threadName.toLowerCase() + " " + threadInfo.pageTitle.toLowerCase()),
     };
     const pk = `U_${user}`;
     const sk = `T_${threadId}`;
@@ -321,7 +313,6 @@ export async function getListOfThreadsForUser(
     };
     if (query) {
         // I have to store the search field separately, because no-one is going to case case-sensitive search
-        // TODO see how to replace in search (for european languages) the
         queryCommandInput = {
             ...queryCommandInput,
             FilterExpression: "contains(#querycol,:query)",
