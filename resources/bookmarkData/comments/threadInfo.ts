@@ -20,6 +20,7 @@ import {
 } from "@aws-sdk/client-sqs";
 import {getUserDbData} from "../../userCheck";
 import md5 = require("md5");
+import {remove as removeAccents} from "remove-accents";
 
 const thumbnailQueue = process.env.THUMBNAIL_QUEUE;
 const pageArchivalQueue = process.env.PAGE_ARCHIVAL_QUEUE;
@@ -52,7 +53,7 @@ async function putThreadInfo(
 ) {
     const threadInfoWithSearch: ThreadInfoWithSearch = {
         ...threadInfo,
-        search: threadInfo.threadName ? threadInfo.threadName.toLowerCase() : "" + " " + threadInfo.pageTitle.toLowerCase(),
+        search: removeAccents(threadInfo.threadName ? threadInfo.threadName.toLowerCase() : "" + " " + threadInfo.pageTitle.toLowerCase()),
     };
     await ddbDocClient.send(
         new PutCommand({
@@ -326,7 +327,7 @@ export async function getListOfThreadsForUser(
             FilterExpression: "contains(#querycol,:query)",
             ExpressionAttributeValues: {
                 ...queryCommandInput.ExpressionAttributeValues,
-                ":query": query.toLowerCase(),
+                ":query": removeAccents(query.toLowerCase()),
             },
             ExpressionAttributeNames: {...queryCommandInput.ExpressionAttributeNames, "#querycol": "search"}
         }
