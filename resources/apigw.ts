@@ -46,7 +46,6 @@ import { processWebhookEvent } from "./stripe/webhook";
 import { changeSubscription } from "./stripe/changeSubscription";
 import { upgradeStripeSubscription } from "./stripe/upgradeSubscription";
 
-const PAGE_SIZE = 20;
 export const setCommentsHandler = async (
   event: APIGatewayProxyEventV2WithJWTAuthorizer,
 ): Promise<APIGatewayProxyResultV2> => {
@@ -259,10 +258,11 @@ export const getThreadsHandler = async (
   // Extract pagination parameters
   const _nextToken = qryParams && qryParams["nextToken"];
   const nextToken = _nextToken ? JSON.parse(_nextToken) : undefined;
+  const searchString = qryParams && qryParams["search"];
 
   const result = url
     ? await getListOfThreads(user, url)
-    : await getListOfThreadsForUser({user, next: nextToken});
+    : await getListOfThreadsForUser({user, next: nextToken, query: searchString});
 
   return {
     body: JSON.stringify(result),
