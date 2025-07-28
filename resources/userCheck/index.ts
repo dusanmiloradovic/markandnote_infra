@@ -235,3 +235,26 @@ export async function getStripeId(userId: string, email: string) {
   const dbUser = await getDbUser(userId, email);
   return dbUser?.stripeId;
 }
+
+export async function addTagsToUser(userId: string, email: string, tags: string[]){
+  // we need to add tags to the user as well as to threads
+  // so it will be searchable
+  const dbUser = await getDbUser(userId, email);
+  const existingTags = dbUser?.userDetails?.tags ?? [];
+  const newTags = tags.filter((tag) => !existingTags.includes(tag));
+  const _tags = [...existingTags, ...newTags];
+  const updateCommand = new UpdateCommand({
+    TableName,
+    Key: {
+      user: userId,
+      email,
+    },
+    UpdateExpression: "SET #userDetails.#tags = :tags",
+    ExpressionAttributeValues: { ":tags": _tags },
+    ExpressionAttributeNames: {
+      "#userDetails": "userDetails",
+      "#tags": "tags",
+    },
+  });
+  await ddbDocClient.send(updateCommand);
+}

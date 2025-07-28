@@ -79,6 +79,7 @@ export interface ThreadInfo {
     threadId: string;
     pageTitle: string;
     thumbnailKey?: string;
+    tags?: string[];
 }
 
 // we will store this data in thread access table
@@ -90,6 +91,7 @@ export interface ThreadInfoDisplay {
     threadId: string;
     thumbnailKey?: string;
     isOwner: boolean;
+    tags?: string[];
 }
 
 type ThreadInfoDisplayWithSearch = ThreadInfoDisplay & {
@@ -114,7 +116,8 @@ export interface Contact {
 export async function startPublicThread(
     user: string,
     siteurl: string,
-    pageTitle: string
+    pageTitle: string,
+    tags?: string[]
 ): Promise<ThreadInfo> {
     try {
         let threadId = +hash(siteurl) + "_public";
@@ -127,6 +130,7 @@ export async function startPublicThread(
             threadId,
             ownerName: ownerName ?? user,
             pageTitle,
+            tags,
         };
         await putThreadInfo(threadId, user, threadInfo);
         // await postUrlToThumbnailQueue(siteurl);
@@ -145,7 +149,8 @@ export async function startPrivateThread(
     siteurl: string,
     pageTitle: string,
     threadName: string,
-    threadDescription?: string
+    threadDescription?: string,
+    tags?: string[],
 ): Promise<ThreadInfo> {
     const dbUser = await getUserDbData(user, email);
     const tier = dbUser?.usertype;
@@ -164,6 +169,7 @@ export async function startPrivateThread(
         ownerName: (await getDisplayNameFromUserId(user)) ?? user,
         threadId,
         pageTitle,
+        tags,
     };
     await putThreadInfo(threadId, user, threadInfo);
     // await postUrlToThumbnailQueue(siteurl);
@@ -286,8 +292,10 @@ interface ListOfThreadsResponse {
 export interface ListOfThreadsParams {
     user: string;
     query?: string;
+    tags?: string[];
     next?: Record<string, any>;
 }
+
 
 export async function getListOfThreadsForUser(
     {
@@ -346,7 +354,8 @@ export async function getListOfThreadsForUser(
 export async function getPublicThreadAndStartIfNotExists(
     user: string,
     siteurl: string,
-    pageTitle: string
+    pageTitle: string,
+    tags?: string[],
 ): Promise<ThreadInfo> {
     // for public threads there is no need to allow the user to access, anyone can access and comment
     // we have upon first call to this function to insert an item into table ThreadAccess
@@ -367,7 +376,7 @@ export async function getPublicThreadAndStartIfNotExists(
         return data.Item.threadInfo;
     }
     console.log(`Thread not exists, ${user}.. ${threadId}`);
-    return await startPublicThread(user, siteurl, pageTitle);
+    return await startPublicThread(user, siteurl, pageTitle, tags);
 }
 
 export async function visitThread(user: string, threadId: string) {
@@ -450,4 +459,103 @@ export async function getOneThreadInfo(
         return undefined;
     }
     return getThreadInfoRecord(threadId);
+}
+
+
+export async function manipulateTags(
+    user: string,
+    threadId: string,
+    tags: string[],
+    command: "add" | "remove"
+) {
+    const rez = await ddbDocClient.send(
+        new GetCommand({
+            TableName: threadTable,
+            Key: {pk: `U_${user}`, sk: `T_${threadId}`},
+        })
+    );
+    if (!rez.Item) {
+        return false;
+    }
+    const threadInfo: ThreadInfo = rez.Item.threadInfo;
+    if (!threadInfo) {
+        return false;
+    }
+    const existingTags = threadInfo.tags ?? [];
+    let _tags: Set<string> = new Set(existingTags);
+    for (const t of tags) {
+        if (command === "add") {
+            _tags.add(t);
+        } else if (command === "remove") {
+            _tags.delete(t);
+        }
+    }
+    const nt = Array.from(_tags);
+    const updateItemInput: UpdateCommandInput = {
+        TableName: threadTable,
+        Key: {
+            pk: `U_${user}`,
+            sk: `T_${threadId}`,
+        },
+        UpdateExpression: "SET tags=:tags",
+        ExpressionAttributeValues: {":tags": nt},
+    };
+    await ddbDocClient.send(new UpdateCommand(updateItemInput));
+    return true;
+}
+
+export async function addTagstoThreadInfo(
+    user: string,
+    threadId: string,
+    tags: string[],
+) {
+    return manipulateTags(user, threadId, tags, "add");
+}
+
+export async function removeTagsfromThreadInfo(
+    user: string,
+    threadId: string,
+    tags: string[],
+) {
+    return manipulateTags(user, threadId, tags, "remove");
+}
+
+export async function getThreadsByTags(
+    {
+        user,
+        tags,
+        next
+    }: ListOfThreadsParams
+): Promise<ListOfThreadsResponse> {
+    // must have at least one tag, it should be checked on the client side
+    if (!tags || tags.length === 0) {
+        return {threads: [], next: undefined};
+    }
+    let ret: ThreadInfoDisplay[] = [];
+    let _next: Record<string, any> | undefined;
+    do {
+        const queryCommandInput: QueryCommandInput = {
+            TableName: threadTable,
+            IndexName: "ThreadSorted",
+            KeyConditionExpression: "#pk = :pk",
+            FilterExpression: "contains(#tags,:tag)",
+            ExpressionAttributeValues: {":pk": `U_${user}`, ":tag": tags[0]},
+            ExpressionAttributeNames: {"#pk": "pk", "#tags": "tags"},
+            ScanIndexForward: false, //the newest items come first
+            Limit: PAGE_SIZE,
+            ExclusiveStartKey: next,
+        }
+        const queryCommand: QueryCommand = new QueryCommand(queryCommandInput);
+        let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
+        if (!output.Items || output.Items.length === 0) {
+            _next = undefined;
+            break;
+        }
+        _next = output.LastEvaluatedKey;
+        const threads = output.Items as ThreadInfoDisplay[];
+        const stringTags = tags.sort().join(",");
+        const filteredThreads = threads.filter((t) => t.tags?.sort().join(",").indexOf(stringTags) !== -1);
+        ret = [...ret, ...filteredThreads];
+    } while (ret.length < PAGE_SIZE && _next);//last page may be larger than page_size, no point in strictness here
+    return {next: _next, threads: ret};
 }

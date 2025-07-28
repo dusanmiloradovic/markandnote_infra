@@ -685,6 +685,69 @@ export class AppStack extends Stack {
     });
     changePasswordF.role?.attachInlinePolicy(cognitoListUsersPolicy);
 
+    const addTagsF = new NodejsFunction(this, "AddTags", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "addTags",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    userDataTable.grantReadWriteData(addTagsF);
+    threadTable.grantReadWriteData(addTagsF);
+    addTagsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const removeTagsF = new NodejsFunction(this, "RemoveTags", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "removeTags",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    userDataTable.grantReadWriteData(removeTagsF);
+    threadTable.grantReadWriteData(removeTagsF);
+    removeTagsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
+    const getFilteredThreadsByTagsF = new NodejsFunction(this, "GetFilteredThreadsByTags", {
+      memorySize: 1024,
+      timeout: Duration.seconds(5),
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "getFilteredThreadsByTags",
+      entry: path.join(__dirname, `/../resources/apigw.ts`),
+      bundling: {
+        minify: true,
+        externalModules: ["aws-sdk"],
+      },
+      environment: {
+        USER_DATA_TABLE: userDataTable.tableName,
+        THREAD_TABLE: threadTable.tableName,
+        USER_POOL_ID: process.env.USER_POOL_ID!,
+        USER_POOL_NAME: process.env.USER_POOL_NAME!,
+      },
+    });
+    userDataTable.grantReadData(getFilteredThreadsByTagsF);
+    threadTable.grantReadData(getFilteredThreadsByTagsF);
+    getFilteredThreadsByTagsF.role?.attachInlinePolicy(cognitoListUsersPolicy);
+
     // TODO stripe lambda f grant read
 
     const startThreadIntegration = new HttpLambdaIntegration(
@@ -806,6 +869,22 @@ export class AppStack extends Stack {
       "changePassword",
       changePasswordF,
     );
+
+    const addTagsIntegration = new HttpLambdaIntegration(
+      "addTags",
+      addTagsF,
+    );
+
+    const removeTagsIntegration = new HttpLambdaIntegration(
+      "removeTags",
+      removeTagsF,
+    );
+
+    const getFilteredThreadsByTagsIntegration = new HttpLambdaIntegration(
+      "getFilteredThreadsByTags",
+      getFilteredThreadsByTagsF,
+    );
+    
     const httpApi = new HttpApi(this, "HttpApi");
 
     httpApi.addRoutes({
@@ -971,6 +1050,27 @@ export class AppStack extends Stack {
       path: "/api/change-password",
       methods: [HttpMethod.POST],
       integration: changePasswordIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/api/add-tags",
+      methods: [HttpMethod.POST],
+      integration: addTagsIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/api/remove-tags",
+      methods: [HttpMethod.POST],
+      integration: removeTagsIntegration,
+      authorizer,
+    });
+
+    httpApi.addRoutes({
+      path: "/api/get-filtered-threads-by-tags",
+      methods: [HttpMethod.GET],
+      integration: getFilteredThreadsByTagsIntegration,
       authorizer,
     });
 
