@@ -249,10 +249,9 @@ export async function addTagsToUser(userId: string, email: string, tags: string[
       user: userId,
       email,
     },
-    UpdateExpression: "SET #userDetails.#tags = :tags",
+    UpdateExpression: "SET #tags = :tags",
     ExpressionAttributeValues: { ":tags": _tags },
     ExpressionAttributeNames: {
-      "#userDetails": "userDetails",
       "#tags": "tags",
     },
   });
