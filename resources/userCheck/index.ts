@@ -239,18 +239,21 @@ export async function getStripeId(userId: string, email: string) {
 export async function addTagsToUser(userId: string, email: string, tags: string[]){
   // we need to add tags to the user as well as to threads
   // so it will be searchable
-  const dbUser = await getDbUser(userId, email);
-  const existingTags = dbUser?.userDetails?.tags ?? [];
-  const newTags = tags.filter((tag) => !existingTags.includes(tag));
-  const _tags = [...existingTags, ...newTags];
+  // const dbUser = await getDbUser(userId, email);
+  // const existingTags = dbUser?.userDetails?.tags ?? []
+  // const newTags = tags.filter((tag) => !existingTags.includes(tag));
+  // const _tags = [...existingTags, ...newTags];
   const updateCommand = new UpdateCommand({
     TableName,
     Key: {
       user: userId,
       email,
     },
-    UpdateExpression: "SET #tags = :tags",
-    ExpressionAttributeValues: { ":tags": _tags },
+    UpdateExpression: "SET #tags = list_append(if_not_exists(#tags, :emptyList), :tags)",
+    ExpressionAttributeValues: { 
+      ":tags": tags,
+      ":emptyList": []
+    },
     ExpressionAttributeNames: {
       "#tags": "tags",
     },
