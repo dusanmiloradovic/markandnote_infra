@@ -639,15 +639,14 @@ export const addTags = async (
     }
     const qryParams: APIGatewayProxyEventQueryStringParameters =
         event.queryStringParameters!;
-    const _tags = qryParams["tags"];
+    const tags = JSON.parse(event.body!) as string[];
     const threadId = qryParams["threadId"];
-    if (!_tags || !threadId) {
+    if (!tags || !threadId) {
         return {
             body: "Missing tags",
             statusCode: 500,
         }
     }
-    const tags: string[] = JSON.parse(_tags);
     await addTagsToUser(userDetails.userid, userDetails.email, tags);
     await addTagstoThreadInfo(userDetails.userid, threadId, tags);
     return {
