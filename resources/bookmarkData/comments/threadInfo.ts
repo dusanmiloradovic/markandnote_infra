@@ -531,31 +531,45 @@ export async function getThreadsByTags(
     if (!tags || tags.length === 0) {
         return {threads: [], next: undefined};
     }
-    let ret: ThreadInfoDisplay[] = [];
-    let _next: Record<string, any> | undefined;
-    do {
-        const queryCommandInput: QueryCommandInput = {
-            TableName: threadTable,
-            IndexName: "ThreadSorted",
-            KeyConditionExpression: "#pk = :pk",
-            FilterExpression: "contains(#tags,:tag)",
-            ExpressionAttributeValues: {":pk": `U_${user}`, ":tag": tags[0]},
-            ExpressionAttributeNames: {"#pk": "pk", "#tags": "tags"},
-            ScanIndexForward: false, //the newest items come first
-            Limit: PAGE_SIZE,
-            ExclusiveStartKey: next,
-        }
-        const queryCommand: QueryCommand = new QueryCommand(queryCommandInput);
-        let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
-        if (!output.Items || output.Items.length === 0) {
-            _next = undefined;
-            break;
-        }
-        _next = output.LastEvaluatedKey;
-        const threads = output.Items as ThreadInfoDisplay[];
-        const stringTags = tags.sort().join(",");
-        const filteredThreads = threads.filter((t) => t.tags?.sort().join(",").indexOf(stringTags) !== -1);
-        ret = [...ret, ...filteredThreads];
-    } while (ret.length < PAGE_SIZE && _next);//last page may be larger than page_size, no point in strictness here
-    return {next: _next, threads: ret};
+
+    // Build dynamic filter expression for multiple tags
+    const filterConditions = tags.map((_, index) => `contains(#tags, :tag${index})`);
+    const filterExpression = filterConditions.join(' OR '); // Use OR for any tag match
+    
+    // Build expression attribute values
+    const expressionAttributeValues: Record<string, any> = {":pk": `U_${user}`};
+    tags.forEach((tag, index) => {
+        expressionAttributeValues[`:tag${index}`] = tag;
+    });
+
+    const queryCommandInput: QueryCommandInput = {
+        TableName: threadTable,
+        IndexName: "ThreadSorted",
+        KeyConditionExpression: "#pk = :pk",
+        FilterExpression: filterExpression,
+        ExpressionAttributeValues: expressionAttributeValues,
+        ExpressionAttributeNames: {"#pk": "pk", "#tags": "tags"},
+        ScanIndexForward: false,
+        Limit: PAGE_SIZE,
+        ExclusiveStartKey: next,
+    };
+
+    const queryCommand: QueryCommand = new QueryCommand(queryCommandInput);
+    let output: QueryCommandOutput = await ddbDocClient.send(queryCommand);
+    
+    if (!output.Items || output.Items.length === 0) {
+        return {threads: [], next: undefined};
+    }
+    
+    const threads = output.Items.map((item) => ({
+        threadId: item.threadId,
+        isOwner: item.isOwner,
+        threadName: item.threadName,
+        actionDate: item.actionDate,
+        thumbnailKey: `thumbnails/${item.thumbnailKey}.jpg`,
+        pageTitle: item.pageTitle,
+        tags: item.tags
+    }));
+
+    return {next: output.LastEvaluatedKey, threads};
 }
